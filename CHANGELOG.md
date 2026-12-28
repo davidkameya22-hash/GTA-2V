@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.0 (Lusaka expansion and stability pass)
+
+- Expanded the fictionalised Lusaka road grid and district dressing to Matero, Northmead, Industrial Area, Kalingalinga, Kanyama, Chilenje and Kamwala Extension.
+- Added three in-world side hustles: market load carrying, protecting a community football pitch from extortionists, and a Northmead sound-equipment delivery.
+- Added locally styled parked saloon, hatchback, utility SUV and passenger bus variants, alongside the commuter motorbike and minibus.
+- Northmead courier job now requires the dedicated Blue Line delivery minibus.
+- Made traffic vehicles destructible and improved damage propagation for parked vehicles, police vehicles and aircraft; explosions can damage nearby vehicles.
+- Hardened asynchronous startup, camera targets, police/crowd arrays, combat targets and pedestrian avoidance against stale or not-yet-created nodes.
+- Smoke tests now wait for asynchronous scene readiness, assert the startup gate, validate the Kalingalinga job placement, expanded road count, motorbike access, parked-vehicle destruction and reduced forest collider budget.
+- Added a Windows-specific Godot validation script and hardened the Windows EXE build workflow; it runs import, smoke and launch checks before export, then checks the exported EXE/PCK.
+- **Not yet engine-verified in this environment:** Godot 4.8 is not installed here, so Android and Windows Actions must still be run to confirm parser/runtime behaviour and export templates.
+
 ## 0.11.1
 
 - Cache retargeted Rocketbox animation clips per character model instead of rebuilding the same FBX clips for every pedestrian.

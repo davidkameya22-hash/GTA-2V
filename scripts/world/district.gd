@@ -8,7 +8,7 @@ const Slot = preload("res://scripts/world/model_slot.gd")
 
 const ROAD_LINES = [-80.0, 0.0, 80.0]
 const ROAD_HALF = 7.0
-const LIMIT = 240.0
+const LIMIT = 360.0
 const Places = preload("res://scripts/world/places.gd")
 var places
 ## Lightweight title-screen city view; gameplay builds the complete district.
@@ -76,6 +76,7 @@ func _ready() -> void:
 		_build_street_furniture(_chunk("Streets"))
 		_build_palms()
 		_build_suburbs(_chunk("Suburbs"))
+		_build_outer_districts(_chunk("OuterDistricts"))
 		places = Places.new()
 		add_child(places)
 		building_rects.append_array(Places.rects())
@@ -203,6 +204,21 @@ func _build_ground_and_roads() -> void:
 				batch.add(Vector3(0.25, 0.02, 2.5), Vector3(c, 0.05, t), Color("e7b416"))
 				batch.add(Vector3(2.5, 0.02, 0.25), Vector3(t, 0.05, c), PAINT)
 			t += 6.0
+	# Outer Lusaka connector roads. The extra grid keeps every new district reachable.
+	for line in [-265.0, -200.0, 200.0, 265.0]:
+		for vertical in [true, false]:
+			var rect = Rect2(line - ROAD_HALF, -350.0, ROAD_HALF * 2.0, 700.0) if vertical else Rect2(-350.0, line - ROAD_HALF, 700.0, ROAD_HALF * 2.0)
+			road_rects.append(rect)
+			var centre = Vector3(rect.get_center().x, 0.02, rect.get_center().y)
+			batch.add(Vector3(rect.size.x + 5.0, 0.04, rect.size.y + 5.0), centre - Vector3(0, 0.015, 0), PAVE)
+			batch.add(Vector3(rect.size.x, 0.04, rect.size.y), centre, ASPHALT)
+	# Cairo Road and Great East Road continue beyond the former ring.
+	for segment in [-1.0, 1.0]:
+		for vertical in [true, false]:
+			var rect = Rect2(-ROAD_HALF, 172.0 if segment > 0 else -350.0, ROAD_HALF * 2.0, 178.0) if vertical else Rect2(172.0 if segment > 0 else -350.0, -ROAD_HALF, 178.0, ROAD_HALF * 2.0)
+			road_rects.append(rect)
+			batch.add(Vector3(rect.size.x + 5.0, 0.04, rect.size.y + 5.0), Vector3(rect.get_center().x, 0.005, rect.get_center().y), PAVE)
+			batch.add(Vector3(rect.size.x, 0.04, rect.size.y), Vector3(rect.get_center().x, 0.02, rect.get_center().y), ASPHALT)
 	batch.commit(chunk)
 	# Invisible edge of the playable district.
 	for s in [-1.0, 1.0]:
@@ -386,7 +402,7 @@ func _build_outskirts(chunk: Node3D) -> void:
 		edge /= maxf(absf(edge.x), absf(edge.z))
 		var tall = _rng.randf_range(10.0, 34.0)
 		var wide = _rng.randf_range(7.0, 14.0)
-		var at = edge * _rng.randf_range(262.0, 300.0)
+		var at = edge * _rng.randf_range(388.0, 430.0)
 		far_batch.add(Vector3(wide, tall, wide), at + Vector3(0, tall / 2.0, 0), Color("8796ab"))
 		_windows(at.x, at.z, wide, wide, tall, _far_lit)
 	far_batch.commit(_far)
@@ -414,6 +430,63 @@ func _build_suburbs(chunk: Node3D) -> void:
 					var h = 3.4 if _rng.randf() < 0.75 else 6.4
 					_building(batch, at.x, at.z, 9, 8, h, WALLS[_rng.randi() % WALLS.size()])
 					batch.add(Vector3(10.2, 0.5, 9.2), at + Vector3(0, h + 0.6, 0), ROOFS)
+	batch.commit(chunk)
+
+
+## Districts are fictionalised game spaces inspired by real Lusaka neighbourhoods.
+## Their positions are gameplay-scale rather than a geographic survey.
+func _build_outer_districts(chunk: Node3D) -> void:
+	var batch = Batch.new()
+	var zones = [
+		["MATERO", Vector2(-230, -230), "homes"],
+		["NORTHMEAD", Vector2(230, -230), "homes"],
+		["INDUSTRIAL AREA", Vector2(-230, 0), "industry"],
+		["KALINGALINGA", Vector2(230, 0), "market"],
+		["KANYAMA", Vector2(-230, 230), "market"],
+		["CHILENJE", Vector2(230, 230), "homes"],
+		["KAMWALA EXTENSION", Vector2(0, 230), "market"]
+	]
+	for zone in zones:
+		var centre: Vector2 = zone[1]
+		var kind: String = zone[2]
+		var palette = [Color("d6c09b"), Color("c87958"), Color("e0d8c7"), Color("9ca9ae"), Color("d6a54d")]
+		# Landmark sign and a small bus-stop shelter.
+		Kit.label(chunk, str(zone[0]), Vector3(centre.x, 6.8, centre.y - 18.0), 0.0, 1.05, Color("fff0ce"))
+		batch.add(Vector3(5.8, 0.18, 2.8), Vector3(centre.x + 17.0, 2.4, centre.y + 12.0), Color("315b78"))
+		for post_x in [-2.5, 2.5]:
+			batch.add(Vector3(0.14, 2.4, 0.14), Vector3(centre.x + 17.0 + post_x, 1.2, centre.y + 12.0), Color("55575a"))
+		# Four to six low-rise modules per district, kept off the carriageways.
+		var offsets = [Vector2(-13, -9), Vector2(0, -9), Vector2(13, -9), Vector2(-13, 8), Vector2(0, 8), Vector2(13, 8)]
+		for i in offsets.size():
+			var off: Vector2 = offsets[i]
+			var x = centre.x + off.x
+			var z = centre.y + off.y
+			var w = 9.0
+			var d = 7.5
+			var h = _rng.randf_range(3.5, 7.5)
+			if kind == "industry":
+				w = 12.0
+				d = 10.0
+				h = _rng.randf_range(5.0, 9.0)
+			elif kind == "market":
+				w = 8.0
+				d = 7.0
+				h = _rng.randf_range(3.2, 5.0)
+			var sign_text = "WORKSHOPS" if kind == "industry" and i == 1 else ("MARKET STALLS" if kind == "market" and i == 1 else "")
+			_building(batch, x, z, w, d, h, palette[(i + int(absf(centre.x)) % palette.size()) % palette.size()], sign_text)
+			if kind == "homes":
+				batch.add(Vector3(w + 0.5, 0.45, d + 0.5), Vector3(x, h + 0.45, z), ROOFS)
+		if kind == "market":
+			for i in 3:
+				var stall_x = centre.x - 12.0 + i * 12.0
+				batch.add(Vector3(5.5, 0.15, 4.0), Vector3(stall_x, 2.3, centre.y + 23.0), Color("e7b416") if i % 2 == 0 else Color("1d8a4e"))
+				batch.add(Vector3(0.12, 2.3, 0.12), Vector3(stall_x - 2.4, 1.15, centre.y + 23.0), Color("554638"))
+				batch.add(Vector3(0.12, 2.3, 0.12), Vector3(stall_x + 2.4, 1.15, centre.y + 23.0), Color("554638"))
+		if kind == "industry":
+			# A fenced loading yard adds a delivery landmark for freight jobs.
+			for k in 5:
+				batch.add(Vector3(0.12, 1.2, 0.12), Vector3(centre.x - 17.0 + k * 8.5, 0.6, centre.y + 26.0), Color("52565a"))
+			batch.add(Vector3(35, 0.12, 0.12), Vector3(centre.x, 1.1, centre.y + 26.0), Color("52565a"))
 	batch.commit(chunk)
 
 

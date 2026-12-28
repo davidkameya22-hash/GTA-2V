@@ -34,6 +34,11 @@ static func build(parent: Node3D, body: String, color: Color) -> Dictionary:
 		var model = Slot.create("vehicles", body)
 		if model.has_node("WheelFrontL"):
 			return _from_parts(parent, model, color, length)
+		if body == "motorbike":
+			# The one-piece download has no separate wheel nodes. Use the articulated
+			# built-in commuter bike so steering and wheel spin remain animated.
+			model.free()
+			return _motorbike(parent, color, length)
 		# A one-piece model keeps its own paint; its wheels do not turn.
 		var holder = Node3D.new()
 		parent.add_child(holder)
@@ -42,6 +47,8 @@ static func build(parent: Node3D, body: String, color: Color) -> Dictionary:
 			"paint": [], "length": length}
 	if body in ["tank", "jet", "plane", "helicopter"]:
 		return Heavy.build(parent, body, color)
+	if body == "motorbike":
+		return _motorbike(parent, color, length)
 	var glass = Kit.glossy(Color("101a26"), 0.9, 0.05)
 	var chrome = Kit.glossy(Color("d9dde2"), 1.0, 0.12)
 	var black = Kit.material(Color("101013"))
@@ -155,6 +162,47 @@ static func _borrow_wheel(spinner: Node3D, x: float) -> bool:
 				return true
 	model.free()
 	return false
+
+
+static func _motorbike(parent: Node3D, color: Color, length: float) -> Dictionary:
+	var shell = Node3D.new()
+	parent.add_child(shell)	
+	var paint = Kit.paint(color)
+	var black = Kit.material(Color("15171b"))
+	var chrome = Kit.glossy(Color("b9c2c9"), 0.82, 0.24)
+	# Compact commuter motorcycle, facing -Z. The rear rack and front basket
+	# make it read as a practical city bike rather than a racing superbike.
+	var painted: Array = []
+	painted.append(_part(shell, Vector3(0.48, 0.2, 0.7), Vector3(0, 1.03, -0.08), paint))
+	painted.append(_part(shell, Vector3(0.4, 0.16, 0.55), Vector3(0, 1.2, -0.43), paint))
+	_part(shell, Vector3(0.48, 0.18, 0.66), Vector3(0, 0.99, 0.48), black)
+	_part(shell, Vector3(0.52, 0.12, 0.58), Vector3(0, 0.84, 0.84), chrome)
+	_part(shell, Vector3(0.12, 0.78, 0.12), Vector3(-0.2, 0.88, -0.65), chrome)
+	_part(shell, Vector3(0.12, 0.78, 0.12), Vector3(0.2, 0.88, -0.65), chrome)
+	_part(shell, Vector3(0.78, 0.07, 0.08), Vector3(0, 1.49, -0.76), black)
+	_part(shell, Vector3(0.36, 0.3, 0.08), Vector3(0, 1.25, -0.91), Kit.glossy(Color("f8e9b8"), 0.15, 0.18))
+	_part(shell, Vector3(0.28, 0.1, 0.07), Vector3(0, 0.91, 1.12), Kit.material(Color("b6292a")))
+	_part(shell, Vector3(0.06, 0.12, 0.65), Vector3(-0.24, 0.72, 0.05), black)
+	_part(shell, Vector3(0.06, 0.12, 0.65), Vector3(0.24, 0.72, 0.05), black)
+	# Exhaust and side engine block.
+	_part(shell, Vector3(0.12, 0.12, 0.78), Vector3(0.38, 0.48, 0.43), chrome)
+	_part(shell, Vector3(0.48, 0.35, 0.42), Vector3(0, 0.63, 0.25), black)
+	var wheels: Array = []
+	var steering: Array = []	
+	for z in [-0.88, 0.91]:
+		var pivot = Node3D.new()
+		pivot.position = Vector3(0, 0.4, z)
+		parent.add_child(pivot)
+		var spinner = Node3D.new()
+		pivot.add_child(spinner)
+		_disc(spinner, 0.37, 0.16, 0.0, black)
+		_disc(spinner, 0.22, 0.18, 0.0, chrome)
+		_disc(spinner, 0.07, 0.2, 0.0, black)
+		wheels.append(spinner)
+		if z < 0.0:
+			steering.append(pivot)
+	return {"shell": shell, "wheels": wheels, "steering": steering, "heads": [], "tails": [],
+		"paint": painted, "length": length}
 
 
 static func _part(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:

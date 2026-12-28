@@ -1,0 +1,64 @@
+{
+  "id": "kanyama_watch",
+  "title": "Keep the Pitch Safe",
+  "arc": "Lusaka Side Hustles",
+  "kind": "side",
+  "requires": [],
+  "reward": {
+    "money": 1200,
+    "reputation": 35
+  },
+  "next": "",
+  "briefing": "Coach Bwalya says a crew has been intimidating the youth football team and demanding money from the vendors. Help the community stand its ground.",
+  "steps": [
+    {
+      "type": "talk",
+      "objective": "Meet Coach Bwalya near the Kanyama community pitch",
+      "target": [
+        -228,
+        236
+      ],
+      "speaker": "Coach Bwalya",
+      "checkpoint": true,
+      "lines": [
+        "This pitch belongs to the children. A group of extortionists has been chasing the vendors away.",
+        "They are back by the entrance. Stop the intimidation and let the families use their pitch."
+      ]
+    },
+    {
+      "type": "drive_to",
+      "objective": "Reach the community pitch entrance",
+      "target": [
+        -250,
+        252
+      ],
+      "radius": 10,
+      "checkpoint": true
+    },
+    {
+      "type": "fight",
+      "objective": "Defend the vendors from the extortion crew",
+      "target": [
+        -252,
+        242
+      ],
+      "count": 4,
+      "enemy_name": "Pitch extortionists",
+      "enemy_tag": "EXTORTION CREW",
+      "checkpoint": true
+    },
+    {
+      "type": "talk",
+      "objective": "Report back to Coach Bwalya",
+      "target": [
+        -228,
+        236
+      ],
+      "speaker": "Coach Bwalya",
+      "lines": [
+        "The vendors are back and the children can play. That matters more than the cash.",
+        "The community will remember who stood with them."
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ extends Node3D
 const Kit = preload("res://scripts/world/mesh_kit.gd")
 const StreetProps = preload("res://scripts/world/street_props.gd")
 
-const ROAD_LINES = [-165.0, -80.0, 0.0, 80.0, 165.0]
+const ROAD_LINES = [-265.0, -200.0, -165.0, -80.0, 0.0, 80.0, 165.0, 200.0, 265.0]
 const RUNWAY = Rect2(-150, -214, 300, 18)
 const LEAVES = {"green": Color("4f8a34"), "jacaranda": Color("8a62c8"), "acacia": Color("6f8a32")}
 
@@ -15,6 +15,7 @@ static var _leaf_texture: ImageTexture
 var occupied: Array = []
 var body: StaticBody3D
 var trees_built: int = 0
+var tree_colliders_built: int = 0
 
 signal build_completed
 
@@ -93,7 +94,7 @@ func _forest() -> void:
 	var target_count = int(Settings.preset()["trees"])
 	while placed < target_count and tries < 6000:
 		tries += 1
-		var p = Vector2(rng.randf_range(-236, 236), rng.randf_range(-236, 236))
+		var p = Vector2(rng.randf_range(-348, 348), rng.randf_range(-348, 348))
 		if absf(p.x) < 115.0 and absf(p.y) < 115.0:
 			continue
 		if ROAD_LINES.any(func(line): return absf(p.x - line) < 13.0 or absf(p.y - line) < 13.0):
@@ -107,8 +108,10 @@ func _forest() -> void:
 		var kind = ["green", "green", "green", "acacia", "acacia", "jacaranda"][rng.randi() % 6]
 		var size = rng.randf_range(0.8, 1.4)
 		spots[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(p.x, 0, p.y)))
-		_solid(Vector3(0.5, 3, 0.5), Vector3(p.x, 1.5, p.y))
 		placed += 1
+		if placed % 5 == 0:
+			_solid(Vector3(0.5, 3, 0.5), Vector3(p.x, 1.5, p.y))
+			tree_colliders_built += 1
 		if placed % 70 == 0:
 			await get_tree().process_frame
 	trees_built = placed

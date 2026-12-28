@@ -1,10 +1,10 @@
 # Grand Theft Lusaka
 
 An original open-world action game set in a fictionalised Lusaka, built with **Godot 4.8 stable** and GDScript.
-Version 0.11.1, a development build. The title is a working title and needs legal clearance before public release.
+Version 0.12.0, a development build. The title is a working title and needs legal clearance before public release.
 
 ## Status
-The project includes a headless smoke test and CI export checks. Version 0.11.1 includes startup and crowd-performance fixes, but this maintenance update still needs to pass a Godot 4.8 runtime build before it should be treated as verified.
+The project includes a headless smoke test and CI export checks. Version 0.12.0 adds Lusaka districts, side hustles, more locally styled vehicles and runtime-reference guards. It still needs to pass the Godot 4.8 Android and Windows workflows before it should be treated as verified.
 See [docs/MISSION_PROGRESS.md](docs/MISSION_PROGRESS.md) for what is done, tested and planned.
 
 ## Get the builds from GitHub
@@ -73,4 +73,6 @@ Open the cheat pad with **T** (gamepad D-pad down, or the `*` button on a phone)
 - The goods train stops at the western halt (R). Rob a wagon on foot.
 - Walk into the burger joint (B), night club (N) or store ($) near the east road.
 - The yellow taxi near the start offers a side job (interact while seated).
+- Look for **H** markers in Kalingalinga, Kanyama and Northmead for the three new side hustles. Carrying a market load slows sprinting; the courier mission uses its marked delivery minibus.
+- Parked saloons, hatchbacks, a utility SUV and a passenger bus have been added; traffic also mixes in minibuses, pickups, bikes and downloaded city vehicle models. Stand beside an unoccupied vehicle and press the vehicle button to take it.
 - **R** (FM on a phone) changes the car radio station.

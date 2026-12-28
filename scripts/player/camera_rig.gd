@@ -39,13 +39,13 @@ func shake(amount: float) -> void:
 
 
 func snap() -> void:
-	if target:
+	if is_instance_valid(target) and is_instance_valid(camera):
 		_focus = target.global_position
 		_place(1.0)
 
 
 func _physics_process(delta: float) -> void:
-	if target == null:
+	if not is_instance_valid(target) or not is_instance_valid(camera):
 		return
 	_idle_look += delta
 	var stick = Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
@@ -60,6 +60,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _place(delta: float) -> void:
+	if not is_instance_valid(target) or not is_instance_valid(camera):
+		return
 	var is_vehicle = target.is_in_group("vehicle")
 	var distance = float(target.spec.get("view", 8.5)) if is_vehicle else 4.6
 	distance *= VIEWS[view]

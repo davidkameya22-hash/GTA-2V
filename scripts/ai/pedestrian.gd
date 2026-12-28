@@ -85,10 +85,10 @@ func _process(delta: float) -> void:
 func _avoid() -> Vector3:
 	var push = Vector3.ZERO
 	var others = get_tree().get_nodes_in_group("pedestrian")
-	if player != null and not player.driving:
+	if is_instance_valid(player) and not player.driving:
 		others.append(player)
 	for other in others:
-		if other == self or not other.visible:
+		if not is_instance_valid(other) or other == self or not other.visible:
 			continue
 		var away: Vector3 = global_position - other.global_position
 		away.y = 0
@@ -124,9 +124,11 @@ func scare(from: Vector3) -> void:
 
 
 func _check_danger() -> void:
-	if player == null or not player.driving or player.get_meta("car", null) == null:
+	if not is_instance_valid(player) or not player.driving:
 		return
-	var car = player.get_meta("car")
+	var car = player.get_meta("car", null)
+	if not is_instance_valid(car):
+		return
 	var rel: Vector3 = global_position - car.global_position
 	rel.y = 0
 	if rel.length() < 5.0 and absf(car.speed()) > 4.0:

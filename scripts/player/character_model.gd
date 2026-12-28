@@ -235,12 +235,15 @@ func gesture_progress() -> float:
 
 
 func _ensure_modifier() -> void:
-	if _aim == null:
+	if not is_instance_valid(_skeleton):
+		return
+	if not is_instance_valid(_aim):
 		_aim = AimModifier.new()
 		_aim.character = self
-		_aim.gun = _gun
+		_aim.gun = _gun if is_instance_valid(_gun) else null
 		_skeleton.add_child(_aim)
-	_aim.gun = _gun
+	_aim.character = self
+	_aim.gun = _gun if is_instance_valid(_gun) else null
 
 
 ## Knees go, then the body topples and lies still.
@@ -249,9 +252,9 @@ func die(backwards: bool = true) -> void:
 		return
 	dead = true
 	gesture_name = ""
-	if _gun:
+	if is_instance_valid(_gun):
 		_gun.visible = false
-	if _player:
+	if is_instance_valid(_player):
 		_player.pause()
 	var way = 1.0 if backwards else -1.0
 	if not is_inside_tree():
@@ -270,7 +273,7 @@ func revive() -> void:
 		_fall.kill()
 	rotation = Vector3.ZERO
 	position.y = 0.0
-	if _player:
+	if is_instance_valid(_player):
 		_player.play("idle")
 
 

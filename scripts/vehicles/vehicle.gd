@@ -11,6 +11,7 @@ const Effects = preload("res://scripts/combat/effects.gd")
 var id: String = ""
 var spec: Dictionary = {}
 var health: float = 100.0
+var destroyed: bool = false
 var max_health: float = 100.0
 var color = Color.WHITE
 var occupied: bool = false
@@ -44,7 +45,10 @@ func setup(vehicle_id: String, data: Dictionary) -> void:
 	add_child(holder)
 	_parts = CarModel.build(holder, str(spec["body"]), color)
 	var shape = BoxShape3D.new()
-	shape.size = Vector3(2.0, 1.3, float(_parts["length"]))
+	var body_id = str(spec.get("body", "sedan"))
+	var width = 0.92 if body_id == "motorbike" else (2.55 if body_id in ["bus", "truck", "army_truck"] else 2.0)
+	var height = 1.55 if body_id == "motorbike" else 1.3
+	shape.size = Vector3(width, height, float(_parts["length"]))
 	var col = CollisionShape3D.new()
 	col.shape = shape
 	col.position.y = 0.65
@@ -104,6 +108,10 @@ func set_occupied(value: bool) -> void:
 
 func repair() -> void:
 	health = max_health
+	destroyed = false
+	collision_layer = 4
+	collision_mask = 1 | 2 | 4 | 8
+	set_physics_process(true)
 	_smoke.emitting = false
 	Damage.restore(_originals)
 
@@ -115,7 +123,9 @@ func repaint(new_color: Color) -> void:
 
 
 func apply_damage(impact: float) -> void:
-	health = maxf(0.0, health - (impact - 6.0) * 2.0)
+	if destroyed or health <= 0.0:
+		return
+	health = maxf(0.0, health - maxf(0.0, impact - 6.0) * 2.0)
 	_spring_speed += Vector2(impact * 0.05, impact * 0.03)
 	_smoke.emitting = health < max_health * 0.4
 	if last_point != Vector3.ZERO and is_inside_tree():
@@ -124,7 +134,48 @@ func apply_damage(impact: float) -> void:
 	crashed.emit(impact)
 
 
+## Direct weapon damage uses hit points rather than collision-impact units.
+func damage_direct(amount: float) -> void:
+	if destroyed or health <= 0.0:
+		return
+	health = maxf(0.0, health - maxf(0.0, amount))
+	_smoke.emitting = health < max_health * 0.55
+	_spring_speed += Vector2(0.025, 0.04)
+	crashed.emit(amount)
+
+
+## Converts an unoccupied vehicle into a persistent, non-drivable wreck.
+func destroy() -> void:
+	if destroyed:
+		return
+	destroyed = true
+	health = 0.0
+	occupied = false
+	if is_instance_valid(_engine):
+		_engine.stop()
+	if is_instance_valid(_smoke):
+		_smoke.emitting = true
+	if is_instance_valid(_tyre_smoke):
+		_tyre_smoke.emitting = false
+	collision_layer = 0
+	collision_mask = 0
+	set_physics_process(false)
+	var shell = _parts.get("shell")
+	if is_instance_valid(shell):
+		for mesh in shell.find_children("*", "MeshInstance3D", true, false):
+			if not is_instance_valid(mesh):
+				continue
+			var material = mesh.material_override
+			if material is StandardMaterial3D:
+				var charred = material.duplicate()
+				charred.albedo_color = charred.albedo_color.darkened(0.68)
+				charred.emission_enabled = false
+				mesh.material_override = charred
+
+
 func _physics_process(delta: float) -> void:
+	if destroyed:
+		return
 	var throttle = 0.0
 	var steer = 0.0
 	var handbrake = false
@@ -148,10 +199,11 @@ func _animate(delta: float, throttle: float, steer: float, handbrake: bool, old_
 	var push = (fs - old_speed) / maxf(delta, 0.001)
 	var lateral = steer * clampf(absf(fs) / 6.0, 0.0, 1.0) * fs
 	# Damped spring: the body overshoots a little and settles.
-	var lean = Vector2(clampf(push * 0.0035, -0.06, 0.05), clampf(-lateral * 0.004, -0.08, 0.08))
+	var bike = str(spec.get("body", "")) == "motorbike"
+	var lean = Vector2(clampf(push * 0.0035, -0.06, 0.05), clampf(-lateral * (0.008 if bike else 0.004), -0.36 if bike else -0.08, 0.36 if bike else 0.08))
 	var step = minf(delta, 0.033)
 	_spring_speed += ((lean - _spring) * 90.0 - _spring_speed * 9.0) * step
-	_spring = (_spring + _spring_speed * step).limit_length(0.14)
+	_spring = (_spring + _spring_speed * step).limit_length(0.38 if str(spec.get("body", "")) == "motorbike" else 0.14)
 	shell.rotation.x = _spring.x
 	shell.rotation.z = _spring.y
 	for pivot in _parts["steering"]:
@@ -196,11 +248,12 @@ func drive(delta: float, throttle: float, steer: float, handbrake: bool) -> void
 		fs = move_toward(fs, 0.0, 5.0 * delta)
 	var authority = clampf(absf(fs) / 6.0, 0.0, 1.0)
 	var turn: float = spec["turn"]
-	turn *= lerpf(1.0, 0.55, clampf(absf(fs) / top, 0.0, 1.0))
+	var bike = str(spec.get("body", "")) == "motorbike"
+	turn *= lerpf(1.22 if bike else 1.0, 0.72 if bike else 0.55, clampf(absf(fs) / top, 0.0, 1.0))
 	if handbrake:
 		turn *= 1.6
 	rotation.y += steer * turn * authority * signf(fs) * delta
-	side = side.move_toward(Vector3.ZERO, (5.0 if handbrake else 40.0) * delta)
+	side = side.move_toward(Vector3.ZERO, (5.0 if handbrake else (28.0 if bike else 40.0)) * delta)
 	var out = forward() * fs + side
 	velocity.x = out.x
 	velocity.z = out.z

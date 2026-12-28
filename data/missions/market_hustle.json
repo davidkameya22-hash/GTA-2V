@@ -1,0 +1,71 @@
+{
+  "id": "market_hustle",
+  "title": "Market Hustle",
+  "arc": "Lusaka Side Hustles",
+  "kind": "side",
+  "requires": [],
+  "reward": {
+    "money": 850,
+    "reputation": 25
+  },
+  "next": "",
+  "briefing": "Auntie Loveness is short on hands before the evening rush. Move the market loads carefully, on foot, and earn an honest day's money.",
+  "steps": [
+    {
+      "type": "talk",
+      "objective": "Speak to Auntie Loveness at the Kalingalinga market yard",
+      "target": [
+        228,
+        36
+      ],
+      "speaker": "Auntie Loveness",
+      "checkpoint": true,
+      "lines": [
+        "The market is busy and my helpers are late. Those crates and mealie-meal sacks need to reach the stalls.",
+        "Carry each load from the depot to the marked stall. Take your time; heavy things are not meant to be rushed."
+      ]
+    },
+    {
+      "type": "carry",
+      "objective": "Carry the first heavy crate to the market stall",
+      "source": [
+        244,
+        38
+      ],
+      "target": [
+        222,
+        44
+      ],
+      "pickup_radius": 3.2,
+      "drop_radius": 3.2,
+      "checkpoint": true
+    },
+    {
+      "type": "carry",
+      "objective": "Carry the second sack to the produce stand",
+      "source": [
+        244,
+        38
+      ],
+      "target": [
+        218,
+        30
+      ],
+      "pickup_radius": 3.2,
+      "drop_radius": 3.2
+    },
+    {
+      "type": "talk",
+      "objective": "Collect your pay from Auntie Loveness",
+      "target": [
+        228,
+        36
+      ],
+      "speaker": "Auntie Loveness",
+      "lines": [
+        "That is how a proper hustle is done. The traders have their stock and you have earned your kwacha.",
+        "Come back when the market is busy again."
+      ]
+    }
+  ]
+}

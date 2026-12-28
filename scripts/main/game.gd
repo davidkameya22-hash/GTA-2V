@@ -35,7 +35,9 @@ const Helicopter = preload("res://scripts/vehicles/helicopter.gd")
 const SPAWN = Vector3(34, 0.1, 18)
 const GARAGE = Vector3(36, 0, 36)
 const PARKING = {"sedan": [Vector3(24, 0.1, 22), 0.0], "pickup": [Vector3(46, 0.1, -36), PI],
-	"minibus": [Vector3(-30, 0.1, 26), PI / 2]}
+	"minibus": [Vector3(-30, 0.1, 26), PI / 2], "motorbike": [Vector3(48, 0.1, 30), PI / 2],
+	"saloon": [Vector3(-48, 0.1, -34), PI / 2], "hatchback": [Vector3(50, 0.1, -50), PI],
+	"suv": [Vector3(-48, 0.1, 50), PI / 2], "bus": [Vector3(0, 0.1, -68), 0.0]}
 const REPAIR_COST = 100
 const PAINT_COST = 150
 ## Aircraft parked at the airstrip: [id, kind, position, yaw].
@@ -107,6 +109,10 @@ var _interaction: Callable = Callable()
 var _resumed_at: int = -10
 var _loading_overlay: CanvasLayer
 var _loading_label: Label
+var _game_ready: bool = false
+var _side_job_npcs: Array = []
+var _carry_prop: Node3D
+var _carry_source_node: Node3D
 
 
 func _ready() -> void:
@@ -146,6 +152,7 @@ func _ready() -> void:
 	_park_vehicles()
 	missions = Missions.new()
 	add_child(missions)
+	missions.carry_changed.connect(_set_carry_visual)
 	missions.dialogue.connect(_on_dialogue)
 	missions.completed.connect(func(title, money):
 		hud.banner("MISSION PASSED!", "K%d   RESPECT +" % money, Color("f2b01e"), Color(0, 0, 0, 0.25))
@@ -176,6 +183,7 @@ func _ready() -> void:
 	_apply_quality()
 	_set_mouse(not get_tree().paused)
 	rig.snap()
+	_game_ready = true
 	if is_instance_valid(_loading_overlay):
 		_loading_overlay.queue_free()
 
@@ -287,6 +295,18 @@ func _spawn_people() -> void:
 	chanda["beard"] = true
 	chanda["model"] = "chanda"
 	_quest_npcs.append(_npc(chanda, Vector3(-11, 0, -40), "Mr Chanda"))
+	var auntie = _civilian(79)
+	auntie["hair"] = "braids"
+	auntie["outfits"][0]["top"] = "e7b416"
+	_side_job_npcs.append({"id": "market_hustle", "model": _npc(auntie, Vector3(228, 0, 36), "Auntie Loveness"), "title": "Market Hustle"})
+	var coach = _civilian(80)
+	coach["beard"] = true
+	coach["outfits"][0]["top"] = "1d6b43"
+	_side_job_npcs.append({"id": "kanyama_watch", "model": _npc(coach, Vector3(-228, 0, 236), "Coach Bwalya"), "title": "Keep the Pitch Safe"})
+	var chola = _civilian(81)
+	chola["hair"] = "cap"
+	chola["outfits"][0]["top"] = "2366c9"
+	_side_job_npcs.append({"id": "northmead_courier", "model": _npc(chola, Vector3(228, 0, -236), "Chola"), "title": "Northmead Night Run"})
 
 
 func _spawn_ambient_ped(i: int) -> void:
@@ -360,9 +380,11 @@ func _spawn_traffic() -> void:
 	reverse.reverse()
 	var cross = [Vector3(0, 0, -80), Vector3(80, 0, -80), Vector3(80, 0, 0), Vector3(0, 0, 0)]
 	var west = [Vector3(-80, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 80), Vector3(-80, 0, 80)]
-	var ring = [Vector3(-165, 0, -165), Vector3(165, 0, -165), Vector3(165, 0, 165), Vector3(-165, 0, 165)]
+	var ring = [Vector3(-265, 0, -265), Vector3(265, 0, -265), Vector3(265, 0, 265), Vector3(-265, 0, 265)]
+	var north_mead = [Vector3(200, 0, -265), Vector3(265, 0, -265), Vector3(265, 0, -200), Vector3(200, 0, -200)]
+	var west_link = [Vector3(-265, 0, -200), Vector3(-200, 0, -200), Vector3(-200, 0, 200), Vector3(-265, 0, 200)]
 	_traffic_routes.clear()
-	for corners in [outer, reverse, cross, west, ring]:
+	for corners in [outer, reverse, cross, west, ring, north_mead, west_link]:
 		_traffic_routes.append(District.smooth_loop(District.lane_loop(corners)))
 	var desired = int(Settings.preset()["traffic"])
 	for i in desired:
@@ -376,8 +398,8 @@ func _spawn_traffic_car(i: int) -> void:
 		return
 	var t = Traffic.new()
 	add_child(t)
-	var body = "minibus" if i % 4 == 0 else ("pickup" if i % 4 == 2 else "sedan")
-	var paints = ["f1f1ee", "c4262e", "1b57d6", "8c9096", "17171a", "1d8a4e"]
+	var body = "motorbike" if i % 7 == 0 else ("minibus" if i % 4 == 0 else ("pickup" if i % 4 == 2 else "sedan"))
+	var paints = ["f1f1ee", "c4262e", "1b57d6", "8c9096", "17171a", "1d8a4e", "e7b416"]
 	var tint = "f1f1ee" if body == "minibus" else paints[i % paints.size()]
 	# More kinds of traffic when their models were downloaded.
 	var extra = ["saloon", "hatchback", "suv", "bus", "motorbike", "cyclist", "taxi", "sports", "truck", "muscle", "ambulance"][i % 11]
@@ -390,6 +412,12 @@ func _spawn_traffic_car(i: int) -> void:
 
 func _sync_traffic_population(desired: int) -> void:
 	desired = clampi(desired, 1, 15)
+	# Keep visible wrecks in the world, but remove them from the active traffic budget.
+	var active_traffic: Array = []
+	for t in traffic:
+		if is_instance_valid(t) and not t.destroyed:
+			active_traffic.append(t)
+	traffic = active_traffic
 	while traffic.size() < desired:
 		_spawn_traffic_car(traffic.size())
 	while traffic.size() > desired:
@@ -397,6 +425,8 @@ func _sync_traffic_population(desired: int) -> void:
 		if is_instance_valid(t):
 			t.queue_free()
 	for t in traffic:
+		if not is_instance_valid(t) or t.destroyed:
+			continue
 		t.process_mode = Node.PROCESS_MODE_INHERIT
 		t.collision_layer = 8
 
@@ -468,7 +498,7 @@ func _restore() -> void:
 
 func save() -> bool:
 	var pos: Vector3 = player.global_position
-	if car != null:
+	if is_instance_valid(car):
 		pos = _exit_spot(car)
 	GameState.player_position = [pos.x, pos.y, pos.z]
 	GameState.vehicles = {}
@@ -527,15 +557,24 @@ func _apply_quality() -> void:
 
 
 func _on_crash(impact: float, vehicle) -> void:
+	if not is_instance_valid(vehicle):
+		return
 	if vehicle != car:
+		if vehicle.health <= 0.0:
+			_destroy_parked_vehicle(vehicle)
+		return
+	if vehicle.health <= 0.0:
+		if not missions.active.is_empty():
+			missions.fail("Your vehicle was destroyed.")
+		else:
+			_wreck(vehicle)
 		return
 	Sfx.play("crash")
 	rig.shake(impact * 0.012)
 	var other = vehicle.last_hit
 	if _is_outlaw() and is_instance_valid(other) and (other.is_in_group("traffic") or other.is_in_group("police")):
 		wanted.crime(1)
-	if vehicle.health <= 0.0 and missions.active.is_empty():
-		_wreck(vehicle)
+	if not is_instance_valid(player):
 		return
 	player.hurt(impact - 6.0)
 	if player.health <= 0.0:
@@ -558,6 +597,8 @@ func _recover(id: String) -> void:
 
 
 func _wreck(v) -> void:
+	if not is_instance_valid(v):
+		return
 	var at: Vector3 = v.global_position
 	Effects.explosion(self, at + Vector3(0, 1, 0), 5.0)
 	Effects.debris(self, at + Vector3(0, 1, 0), v.color, 24, 9.0)
@@ -585,6 +626,10 @@ func _park_vehicles() -> void:
 			var v = _make_vehicle(entry[0], entry[1], Cheats.VEHICLES[entry[1]], entry[2], entry[3])
 			v.set_meta("theft", [3, "You stole an aircraft from the airstrip!"])
 			v.set_meta("airport", true)
+	if not spawned.has("job_delivery"):
+		var delivery = {"name": "Blue Line Delivery Minibus", "body": "minibus", "color": "2366c9",
+			"max_speed": 24.0, "accel": 9.0, "turn": 1.6, "health": 170}
+		_make_vehicle("job_delivery", "car", delivery, Vector3(238, 0.1, -226), PI / 2.0)
 	if not spawned.has("station_police"):
 		var data = wanted.vehicle_data.duplicate()
 		data["name"] = "Police car"
@@ -617,6 +662,8 @@ func _jackable():
 	var best = null
 	var best_d = 4.2
 	for t in traffic + wanted.cars:
+		if not is_instance_valid(t):
+			continue
 		var d = t.global_position.distance_to(player.global_position)
 		if t.visible and d < best_d:
 			best = t
@@ -625,6 +672,8 @@ func _jackable():
 
 
 func carjack(target) -> void:
+	if not is_instance_valid(target) or (target.has_method("get") and bool(target.get("destroyed"))):
+		return
 	for id in spawned.keys():
 		if id.begins_with("taken_"):
 			_remove_spawned(id)
@@ -683,7 +732,7 @@ func _on_mission_failed(reason: String) -> void:
 	player.set_armed(false)
 	_synced_step = "failed"
 	var wreck: String = "sedan"
-	if car != null:
+	if is_instance_valid(car):
 		wreck = car.id
 		exit_vehicle(true)
 	_recover(wreck)
@@ -699,6 +748,8 @@ func nearest_car():
 	var best = null
 	var best_d = INF
 	for v in cars.values() + spawned.values():
+		if not is_instance_valid(v):
+			continue
 		var d = v.global_position.distance_to(player.global_position)
 		var reach = maxf(3.8, float(v.spec.get("view", 0.0)) * 0.4)
 		if d < reach and d < best_d:
@@ -708,6 +759,8 @@ func nearest_car():
 
 
 func enter_vehicle(v) -> void:
+	if not is_instance_valid(v) or v.destroyed or v.health <= 0.0:
+		return
 	car = v
 	if v.has_meta("theft"):
 		var theft: Array = v.get_meta("theft")
@@ -724,7 +777,7 @@ func enter_vehicle(v) -> void:
 
 
 func exit_vehicle(force: bool = false) -> bool:
-	if car == null:
+	if not is_instance_valid(car):
 		return false
 	if not force and car.global_position.y > 1.5:
 		hud.toast("Land before getting out.", 2.0)
@@ -762,14 +815,18 @@ func _exit_spot(v) -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	# _ready() yields while the district, crowds and UI are built in batches.
+	# Do not process gameplay until every dependency has been created.
+	if not _game_ready or not is_instance_valid(player) or not is_instance_valid(hud) or not is_instance_valid(rig):
+		return
 	# Polled so the on-screen pause button works too.
 	# The guard stops the Esc press that closed the menu from reopening it.
 	if Input.is_action_just_pressed("pause") and Engine.get_physics_frames() - _resumed_at > 2:
 		set_paused(true)
 		return
-	var here: Vector3 = car.global_position if car != null else player.global_position
+	var here: Vector3 = car.global_position if is_instance_valid(car) else player.global_position
 	player.frozen = hud.dialogue_open()
-	if car != null:
+	if is_instance_valid(car):
 		player.global_position = car.global_position
 	if hud.dialogue_open():
 		if Input.is_action_just_pressed("interact"):
@@ -777,7 +834,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_find_interaction()
 		if Input.is_action_just_pressed("vehicle"):
-			if car != null:
+			if is_instance_valid(car):
 				exit_vehicle()
 			elif nearest_car() != null:
 				enter_vehicle(nearest_car())
@@ -785,7 +842,7 @@ func _physics_process(delta: float) -> void:
 				carjack(_jackable())
 		elif Input.is_action_just_pressed("interact") and _interaction.is_valid():
 			_interaction.call()
-		if Input.is_action_just_pressed("horn") and car != null:
+		if Input.is_action_just_pressed("horn") and is_instance_valid(car):
 			Sfx.play("horn")
 	if Input.is_action_just_pressed("cheats"):
 		open_cheats()
@@ -797,7 +854,7 @@ func _physics_process(delta: float) -> void:
 	_combat(delta)
 	_tick_pickups(delta)
 	_sync_mission()
-	missions.tick(delta, player.global_position, car)
+	missions.tick(delta, player.global_position, car if is_instance_valid(car) else null)
 	_animate_npcs(delta)
 	_autosave -= delta
 	if _autosave <= 0.0:
@@ -805,17 +862,50 @@ func _physics_process(delta: float) -> void:
 	_update_hud(here)
 
 
+func _set_carry_visual(active: bool) -> void:
+	if is_instance_valid(player):
+		player.carrying = active
+	if active:
+		if is_instance_valid(_carry_source_node):
+			_carry_source_node.visible = false
+		if not is_instance_valid(_carry_prop) and is_instance_valid(player.model):
+			_carry_prop = Node3D.new()
+			_carry_prop.name = "HeavyMarketLoad"
+			player.model.add_child(_carry_prop)
+			_carry_prop.position = Vector3(0, 1.15, -0.48)
+			Kit.box(_carry_prop, Vector3(0.95, 0.72, 0.72), Vector3(0, 0, 0), Color("b78a4f"))
+			Kit.box(_carry_prop, Vector3(1.0, 0.08, 0.74), Vector3(0, 0.2, 0), Color("8b6239"))
+			Kit.box(_carry_prop, Vector3(0.08, 0.8, 0.78), Vector3(0, 0, 0), Color("6c4a2e"))
+	else:
+		if is_instance_valid(_carry_prop):
+			_carry_prop.queue_free()
+		_carry_prop = null
+		if is_instance_valid(_carry_source_node):
+			_carry_source_node.queue_free()
+		_carry_source_node = null
+
+
+func _start_side_job(id: String) -> void:
+	if not missions.active.is_empty():
+		hud.toast("Finish your current mission before taking another job.", 3.0)
+		return
+	if missions.start(id, 0):
+		_synced_step = ""
+	else:
+		hud.toast("That side job is not available yet.", 2.5)
+
+
 func _find_interaction() -> void:
 	_interaction = Callable()
 	var text = ""
 	var pos: Vector3 = player.global_position
-	if car == null:
+	if not is_instance_valid(car):
 		if missions.can_talk(pos):
 			text = "Talk to " + str(missions.step()["speaker"])
 			_interaction = missions.talk
 		else:
 			for id in friends:
-				if friends[id].position.distance_to(pos) < 2.8:
+				if is_instance_valid(friends[id]) and friends[id].position.distance_to(pos) < 2.8:
 					text = "Chat with " + str(characters[id]["name"])
 					_interaction = _chat.bind(id)
 		if not _interaction.is_valid() and Vector2(pos.x - GARAGE.x, pos.z - GARAGE.z).length() < 6.0:
@@ -826,7 +916,7 @@ func _find_interaction() -> void:
 			elif GameState.completed_missions.has("homecoming"):
 				text = "Respray the sedan (K%d)" % PAINT_COST
 				_interaction = _garage_paint
-	if not _interaction.is_valid() and car == null:
+	if not _interaction.is_valid() and not is_instance_valid(car):
 		var wagon = train.wagon_at(pos)
 		if wagon >= 0:
 			text = "Rob the goods wagon"
@@ -845,17 +935,43 @@ func _find_interaction() -> void:
 				else:
 					text = "Buy body armour (K300)"
 					_interaction = buy_armor
-	if car != null and car.id == "job_taxi":
+	if is_instance_valid(car) and car.id == "job_taxi":
 		text = "Stop the taxi job" if taxi.active else "Start the taxi job"
 		_interaction = _toggle_taxi
+	if not is_instance_valid(car) and missions.active.is_empty():
+		for job in _side_job_npcs:
+			var model = job["model"]
+			if is_instance_valid(model) and model.global_position.distance_to(pos) < 3.5:
+				if missions.can_start(str(job["id"])):
+					text = "Start side hustle: " + str(job["title"])
+					_interaction = _start_side_job.bind(str(job["id"]))
+				else:
+					text = "Side hustle completed"
+				break
+	if not is_instance_valid(car) and missions.step().get("type", "") == "carry":
+		var step = missions.step()
+		var target = _point2(step.get("target", [0, 0]))
+		var source = _point2(step.get("source", [0, 0]))
+		if not missions.carrying and pos.distance_to(source) <= float(step.get("pickup_radius", 3.0)) + 1.0:
+			text = "Pick up the heavy load"
+		elif missions.carrying and pos.distance_to(target) <= float(step.get("drop_radius", 3.0)) + 1.0:
+			text = "Put down the heavy load"
+		elif missions.carrying:
+			text = "Carry the load to the marked stall"
 	var prompt = ""
 	if text != "":
 		prompt = "[%s]  %s" % [_key("interact", "TALK"), text]
-	elif car == null and nearest_car() != null:
+	elif not is_instance_valid(car) and nearest_car() != null:
 		prompt = "[%s]  Drive %s" % [_key("vehicle", "CAR"), nearest_car().spec["name"]]
-	elif car == null and _jackable() != null:
+	elif not is_instance_valid(car) and _jackable() != null:
 		prompt = "[%s]  Take this vehicle" % _key("vehicle", "CAR")
 	hud.set_prompt(prompt)
+
+
+func _point2(value) -> Vector3:
+	if value is Array and value.size() >= 2:
+		return Vector3(float(value[0]), 0.0, float(value[1]))
+	return Vector3.ZERO
 
 
 func _key(action: String, touch_label: String) -> String:
@@ -876,10 +992,13 @@ func _on_dialogue(speaker: String, lines: Array) -> void:
 
 ## Named characters turn to you, wave once, and gesture while they talk.
 func _animate_npcs(delta: float) -> void:
-	for n in _npcs:
+	for n in _npcs.duplicate():
+		if not (n is Dictionary) or not is_instance_valid(n.get("model")):
+			_npcs.erase(n)
+			continue
 		var m = n["model"]
 		var rel: Vector3 = player.global_position - m.global_position
-		var near = car == null and Vector2(rel.x, rel.z).length() < 7.0
+		var near = not is_instance_valid(car) and Vector2(rel.x, rel.z).length() < 7.0
 		if near and not n["near"]:
 			n["greeted"] = 1.6
 		n["near"] = near
@@ -910,7 +1029,7 @@ func _on_caught(banner: String, reason: String, fee: int) -> void:
 	if not missions.active.is_empty() and missions.active.get("armed_only", false) and GameState.mission_step > 0:
 		missions.fail(reason)
 	else:
-		if car != null:
+		if is_instance_valid(car):
 			exit_vehicle(true)
 		player.set_armed(false)
 		player.global_position = SPAWN
@@ -919,6 +1038,8 @@ func _on_caught(banner: String, reason: String, fee: int) -> void:
 
 
 func fire() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(rig) or not is_instance_valid(rig.camera):
+		return
 	if not player.armed or _reload > 0.0 or _fire_wait > 0.0 or _eating > 0.0:
 		return
 	var stats: Dictionary = Weapons.DATA[weapon]
@@ -934,11 +1055,12 @@ func fire() -> void:
 	var from: Vector3 = rig.camera.global_position
 	var aim: Vector3 = -rig.camera.global_transform.basis.z
 	var target = _find_lock()
-	if target != null:
+	if target is Dictionary and is_instance_valid(target.get("model")):
 		aim = (target["model"].global_position + Vector3(0, 1.1, 0) - from).normalized()
 	var muzzle: Vector3 = player.global_position + Vector3(0, 1.35, 0) + aim * 0.7
 	for p in peds:
-		p.scare(player.global_position)
+		if is_instance_valid(p):
+			p.scare(player.global_position)
 	wanted.crime(1)
 	for i in int(stats["pellets"]):
 		var jitter = float(stats["spread"])
@@ -951,7 +1073,7 @@ func fire() -> void:
 
 func _cast(from: Vector3, dir: Vector3, reach: float) -> Dictionary:
 	var query = PhysicsRayQueryParameters3D.create(from, from + dir * reach, 1 | 4 | 8)
-	if car != null:
+	if is_instance_valid(car):
 		query.exclude = [car.get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
@@ -961,12 +1083,17 @@ func _bullet(from: Vector3, dir: Vector3, muzzle: Vector3, damage: int) -> void:
 	var hit = _cast(from, dir, 80.0)
 	var reach = 80.0 if hit.is_empty() else from.distance_to(hit["position"])
 	var end: Vector3 = from + dir * reach
-	for box in boxes:
+	for box in boxes.duplicate():
+		if not is_instance_valid(box):
+			boxes.erase(box)
+			continue
 		if _ray_hits(from, dir, reach, box.global_position, 1.0):
 			Effects.tracer(self, muzzle, box.global_position)
 			_break_box(box)
 			return
 	for o in guards + wanted.officers:
+		if not (o is Dictionary) or not is_instance_valid(o.get("model")):
+			continue
 		var chest: Vector3 = o["model"].global_position + Vector3(0, 1.1, 0)
 		if o["health"] > 0 and _ray_hits(from, dir, reach, chest, 0.6):
 			Effects.tracer(self, muzzle, chest)
@@ -974,26 +1101,63 @@ func _bullet(from: Vector3, dir: Vector3, muzzle: Vector3, damage: int) -> void:
 			return
 	Effects.tracer(self, muzzle, end)
 	for p in peds:
-		if p.visible and not p.dead and _ray_hits(from, dir, reach, p.global_position + Vector3(0, 1.1, 0), 0.5):
+		if is_instance_valid(p) and p.visible and not p.dead and _ray_hits(from, dir, reach, p.global_position + Vector3(0, 1.1, 0), 0.5):
 			kill_ped(p)
+			return
+	for animal in get_tree().get_nodes_in_group("animal"):
+		if is_instance_valid(animal) and animal.visible and animal.health > 0.0 and _ray_hits(from, dir, reach, animal.global_position + Vector3(0, 0.55, 0), 0.7):
+			Effects.tracer(self, muzzle, animal.global_position + Vector3(0, 0.55, 0))
+			animal.hurt(float(damage) * 14.0, player.global_position)
 			return
 	get_tree().call_group("animal", "startle", player.global_position)
 	if not hit.is_empty():
 		var thing = hit["collider"]
-		if thing.is_in_group("police"):
-			thing.apply_damage(16.0 * damage)
-		elif thing.is_in_group("traffic"):
-			thing.stalled = 8.0
+		if is_instance_valid(thing):
+			if thing.is_in_group("police") and thing.has_method("apply_damage"):
+				thing.apply_damage(16.0 * damage)
+			elif thing.is_in_group("traffic") and thing.has_method("apply_damage"):
+				var was_destroyed = bool(thing.destroyed)
+				thing.apply_damage(maxf(12.0, float(damage) * 22.0))
+				if not was_destroyed and thing.destroyed:
+					_destroy_traffic(thing)
+			elif thing.is_in_group("vehicle") and thing.has_method("damage_direct"):
+				thing.damage_direct(maxf(12.0, float(damage) * 16.0))
+
+
+func _destroy_traffic(thing) -> void:
+	if not is_instance_valid(thing):
+		return
+	var at: Vector3 = thing.global_position
+	Effects.explosion(self, at + Vector3(0, 0.8, 0), 4.5)
+	Effects.debris(self, at + Vector3(0, 0.8, 0), Color(str(thing.tint)), 16, 7.0)
+	Effects.fire(self, at + Vector3(0, 0.45, 0), 10.0)
+	Sfx.play("crash")
+	rig.shake(0.1)
+
+
+func _destroy_parked_vehicle(vehicle) -> void:
+	if not is_instance_valid(vehicle) or vehicle.destroyed:
+		return
+	var at: Vector3 = vehicle.global_position
+	Effects.explosion(self, at + Vector3(0, 0.9, 0), 5.0)
+	Effects.debris(self, at + Vector3(0, 0.9, 0), vehicle.color, 22, 8.0)
+	Effects.fire(self, at + Vector3(0, 0.45, 0), 12.0)
+	vehicle.destroy()
+	Sfx.play("crash")
+	rig.shake(0.12)
 
 
 func _break_box(box) -> void:
 	boxes.erase(box)
-	box.queue_free()
+	if is_instance_valid(box):
+		box.queue_free()
 	missions.targets_left = boxes.size()
 	Sfx.play("crash")
 
 
 func _harm(who: Dictionary, damage: int) -> void:
+	if not is_instance_valid(who.get("model")) or who.get("health", 0) <= 0:
+		return
 	who["health"] -= damage
 	Gore.spray(self, who["model"].global_position + Vector3(0, 1.25, 0))
 	if wanted.officers.has(who):
@@ -1008,8 +1172,10 @@ func _blast(from: Vector3, dir: Vector3, muzzle: Vector3, reach: float, radius: 
 	var at: Vector3 = from + dir * reach if hit.is_empty() else hit["position"]
 	# Stop at the first person or target, or at the ground.
 	for o in guards + wanted.officers:
+		if not (o is Dictionary) or not is_instance_valid(o.get("model")):
+			continue
 		var chest: Vector3 = o["model"].global_position + Vector3(0, 1.0, 0)
-		if o["health"] > 0 and _ray_hits(from, dir, from.distance_to(at), chest, 1.2):
+		if o.get("health", 0.0) > 0 and _ray_hits(from, dir, from.distance_to(at), chest, 1.2):
 			at = chest
 	if dir.y < 0.0 and from.y + dir.y * from.distance_to(at) < 0.0:
 		at = from + dir * (from.y / -dir.y)
@@ -1023,22 +1189,30 @@ func explode(at: Vector3, radius: float) -> void:
 	rig.shake(0.15)
 	wanted.crime(2)
 	for box in boxes.duplicate():
-		if box.global_position.distance_to(at) < radius:
+		if is_instance_valid(box) and box.global_position.distance_to(at) < radius:
 			_break_box(box)
 	for o in guards + wanted.officers:
-		if o["health"] > 0 and o["model"].global_position.distance_to(at) < radius:
+		if not (o is Dictionary) or not is_instance_valid(o.get("model")):
+			continue
+		if o.get("health", 0) > 0 and o["model"].global_position.distance_to(at) < radius:
 			_harm(o, 9)
 	for p in peds:
-		if p.visible and p.global_position.distance_to(at) < radius:
+		if is_instance_valid(p) and p.visible and p.global_position.distance_to(at) < radius:
 			kill_ped(p)
 	for thing in get_tree().get_nodes_in_group("police"):
-		if thing.global_position.distance_to(at) < radius and thing.has_method("apply_damage"):
+		if is_instance_valid(thing) and thing.global_position.distance_to(at) < radius and thing.has_method("apply_damage"):
 			thing.apply_damage(80.0)
 	for thing in traffic:
-		if thing.global_position.distance_to(at) < radius:
-			thing.stalled = 12.0
-			Effects.debris(self, thing.global_position + Vector3(0, 1, 0), Color("8c9096"), 10, 7.0)
-			Effects.fire(self, thing.global_position + Vector3(0, 0.6, 0), 8.0)
+		if is_instance_valid(thing) and thing.global_position.distance_to(at) < radius:
+			var distance = thing.global_position.distance_to(at)
+			var was_destroyed = bool(thing.destroyed)
+			thing.apply_damage(maxf(10.0, (radius - distance) * 35.0))
+			if not was_destroyed and thing.destroyed:
+				_destroy_traffic(thing)
+	for vehicle in get_tree().get_nodes_in_group("vehicle"):
+		if is_instance_valid(vehicle) and vehicle != car and vehicle.global_position.distance_to(at) < radius:
+			var distance = vehicle.global_position.distance_to(at)
+			vehicle.damage_direct(maxf(10.0, (radius - distance) * 28.0))
 
 
 func _ray_hits(from: Vector3, dir: Vector3, reach: float, point: Vector3, radius: float) -> bool:
@@ -1052,25 +1226,25 @@ func _combat(delta: float) -> void:
 		_reload -= delta
 		if _reload <= 0.0:
 			ammo = int(Weapons.DATA[weapon]["mag"])
-	var has_gun = car != null and car.spec.has("gun")
+	var has_gun = is_instance_valid(car) and car.spec.has("gun")
 	if touch.armed != _is_outlaw():
 		touch.armed = _is_outlaw()
 		touch.queue_redraw()
-	touch.set_mode(car != null, car != null and car.spec.has("lift"), has_gun)
+	touch.set_mode(is_instance_valid(car), is_instance_valid(car) and car.spec.has("lift"), has_gun)
 	var trigger = Input.is_action_pressed("shoot") and Engine.get_physics_frames() - _resumed_at > 10
-	if car == null and _is_outlaw() and not hud.dialogue_open():
+	if not is_instance_valid(car) and _is_outlaw() and not hud.dialogue_open():
 		if Input.is_action_just_pressed("weapon"):
 			cycle_weapon()
 		if trigger:
 			fire()
-	elif car == null and not hud.dialogue_open() and trigger:
+	elif not is_instance_valid(car) and not hud.dialogue_open() and trigger:
 		strike()
 	elif has_gun and trigger and _fire_wait <= 0.0:
 		_fire_vehicle_gun()
-	var at: Vector3 = car.global_position if car != null else player.global_position
-	var moving: float = absf(car.speed()) if car != null else player.velocity.length()
+	var at: Vector3 = car.global_position if is_instance_valid(car) else player.global_position
+	var moving: float = absf(car.speed()) if is_instance_valid(car) else player.velocity.length()
 	# Nobody can walk up and arrest a tank or an aircraft.
-	if has_gun or (car != null and car.spec.has("lift")):
+	if has_gun or (is_instance_valid(car) and car.spec.has("lift")):
 		moving = 99.0
 	_take_fire(wanted.tick(delta, at, moving))
 	_tick_guards(delta, at)
@@ -1081,7 +1255,7 @@ func _combat(delta: float) -> void:
 		hud.toast(note, 3.0)
 	_lock_on = _find_lock()
 	var mark = Vector2.ZERO
-	if _lock_on != null:
+	if _lock_on is Dictionary and is_instance_valid(_lock_on.get("model")):
 		var chest: Vector3 = _lock_on["model"].global_position + Vector3(0, 1.1, 0)
 		if not rig.camera.is_position_behind(chest):
 			mark = rig.camera.unproject_position(chest)
@@ -1089,10 +1263,10 @@ func _combat(delta: float) -> void:
 	_tick_road_kills(delta)
 	_eating = maxf(0.0, _eating - delta)
 	_till_wait -= delta
-	if car != null and car.health <= 0.0 and missions.active.is_empty():
+	if is_instance_valid(car) and car.health <= 0.0 and missions.active.is_empty():
 		_wreck(car)
 	if player.health <= 0.0:
-		if car != null:
+		if is_instance_valid(car):
 			exit_vehicle(true)
 		_on_caught("TAKEN TO HOSPITAL. Fee K150.", "You were hurt.", 150)
 	ambient.chasing = wanted.stars >= 3
@@ -1142,6 +1316,8 @@ func give_weapon(id: String) -> void:
 
 
 func _fire_vehicle_gun() -> void:
+	if not is_instance_valid(car) or car.destroyed:
+		return
 	_fire_wait = 0.9
 	var dir: Vector3 = car.forward()
 	var muzzle: Vector3 = car.global_position + Vector3(0, 2.2, 0) + dir * (float(car.spec.get("view", 12.0)) * 0.4)
@@ -1152,9 +1328,9 @@ func _fire_vehicle_gun() -> void:
 
 
 func _take_fire(amount: float) -> void:
-	if amount <= 0.0:
+	if amount <= 0.0 or not is_instance_valid(player):
 		return
-	if car == null:
+	if not is_instance_valid(car):
 		player.hurt(amount)
 	elif str(car.spec["body"]) != "tank":
 		# The bodywork takes most of it.
@@ -1164,6 +1340,8 @@ func _take_fire(amount: float) -> void:
 
 func _tick_guards(delta: float, at: Vector3) -> void:
 	for g in guards:
+		if not (g is Dictionary) or not is_instance_valid(g.get("model")):
+			continue
 		var m = g["model"]
 		if g["health"] <= 0:
 			continue
@@ -1184,7 +1362,7 @@ func _tick_guards(delta: float, at: Vector3) -> void:
 			g["wait"] = randf_range(1.0, 1.7)
 			_take_fire(wanted._police_shot(m.global_position + Vector3(0, 1.4, 0), at, 0.5, 6.0))
 	if missions.step().get("type", "") == "fight":
-		missions.targets_left = guards.filter(func(x): return x["health"] > 0).size()
+		missions.targets_left = guards.filter(func(x): return x is Dictionary and is_instance_valid(x.get("model")) and x["health"] > 0).size()
 
 
 func _spawn_guards(centre: Vector3, count: int) -> void:
@@ -1220,10 +1398,12 @@ func _build_pickups() -> void:
 func _tick_pickups(delta: float) -> void:
 	for item in pickups:
 		var node = item["node"]
+		if not is_instance_valid(node):
+			continue
 		node.rotation.y += delta * 2.0
 		item["wait"] = maxf(0.0, item["wait"] - delta)
 		node.visible = item["wait"] == 0.0
-		if not node.visible or car != null or node.position.distance_to(player.global_position) > 1.6:
+		if not node.visible or is_instance_valid(car) or node.position.distance_to(player.global_position) > 1.6:
 			continue
 		var kind: String = item["kind"]
 		if kind == "health":
@@ -1260,7 +1440,7 @@ func run_cheat(code: String) -> void:
 		"weapons":
 			for id in Weapons.ORDER:
 				give_weapon(id)
-			if car == null:
+			if not is_instance_valid(car):
 				player.set_armed(true)
 		"health":
 			player.health = 100.0
@@ -1277,7 +1457,7 @@ func run_cheat(code: String) -> void:
 
 ## Spawns a cheat vehicle and puts you in it. Aircraft start on Cairo Road.
 func spawn_vehicle(kind: String) -> void:
-	if car != null:
+	if is_instance_valid(car):
 		exit_vehicle(true)
 	var data: Dictionary = Cheats.VEHICLES[kind]
 	_remove_spawned(kind)
@@ -1336,11 +1516,21 @@ func _sync_mission() -> void:
 	_synced_step = key
 	var kind = "" if s.is_empty() else str(s["type"])
 	if fresh:
+		if is_instance_valid(_carry_source_node):
+			_carry_source_node.queue_free()
+			_carry_source_node = null
+		if is_instance_valid(_carry_prop):
+			_carry_prop.queue_free()
+			_carry_prop = null
+		if is_instance_valid(player):
+			player.carrying = missions.carrying
 		for box in boxes:
-			box.queue_free()
+			if is_instance_valid(box):
+				box.queue_free()
 		boxes.clear()
 		for g in guards:
-			g["model"].queue_free()
+			if g is Dictionary and is_instance_valid(g.get("model")):
+				g["model"].queue_free()
 		guards.clear()
 		if kind == "fight":
 			var count = int(s.get("count", 4))
@@ -1357,6 +1547,14 @@ func _sync_mission() -> void:
 			missions.targets_left = 3
 		elif kind == "rob_train":
 			missions.targets_left = 1
+		elif kind == "carry":
+			var source = _point2(s.get("source", [0, 0]))
+			_carry_source_node = Node3D.new()
+			_carry_source_node.name = "MarketLoadPickup"
+			_carry_source_node.position = source
+			add_child(_carry_source_node)
+			Kit.box(_carry_source_node, Vector3(1.0, 0.7, 0.8), Vector3(0, 0.35, 0), Color("b78a4f"))
+			Kit.box(_carry_source_node, Vector3(1.05, 0.08, 0.84), Vector3(0, 0.55, 0), Color("8b6239"))
 		elif kind == "escape":
 			wanted.set_stars(int(s.get("stars", 3)))
 	if kind == "escape":
@@ -1374,10 +1572,10 @@ func _toggle_taxi() -> void:
 
 ## The radio plays in vehicles; the club has its own music.
 func _tick_radio() -> void:
-	if car != null and Input.is_action_just_pressed("radio"):
+	if is_instance_valid(car) and Input.is_action_just_pressed("radio"):
 		station = (station + 1) % Sfx.STATIONS.size()
 		hud.toast(Sfx.STATIONS[station], 2.0)
-	if car != null:
+	if is_instance_valid(car):
 		Sfx.tune(station)
 	elif player.global_position.distance_to(places.PLACES["club"][0]) < 9.0:
 		Sfx.tune(2)
@@ -1387,15 +1585,19 @@ func _tick_radio() -> void:
 
 ## The nearest armed enemy in front of the camera, for auto-aim.
 func _find_lock():
-	if car != null or not player.armed or weapon == "whip":
+	if not is_instance_valid(player) or not is_instance_valid(rig) or not is_instance_valid(rig.camera):
+		return null
+	if is_instance_valid(car) or not player.armed or weapon == "whip":
 		return null
 	var from: Vector3 = rig.camera.global_position
 	var ahead: Vector3 = -rig.camera.global_transform.basis.z
 	var best = null
 	var best_score = 0.9
 	for o in guards + wanted.officers:
+		if not (o is Dictionary) or not is_instance_valid(o.get("model")):
+			continue
 		var chest: Vector3 = o["model"].global_position + Vector3(0, 1.1, 0)
-		if o["health"] <= 0 or chest.distance_to(player.global_position) > 40.0:
+		if o.get("health", 0) <= 0 or chest.distance_to(player.global_position) > 40.0:
 			continue
 		var score = ahead.dot((chest - from).normalized())
 		if score > best_score and wanted._clear_shot(player.global_position, o["model"].global_position):
@@ -1468,7 +1670,7 @@ func rob_wagon(i: int) -> void:
 
 # Killing, loot and fists.
 func kill_ped(p) -> void:
-	if p.dead:
+	if not is_instance_valid(p) or p.dead:
 		return
 	p.kill()
 	Gore.spray(self, p.global_position + Vector3(0, 1.2, 0))
@@ -1478,6 +1680,8 @@ func kill_ped(p) -> void:
 
 
 func _fell(who: Dictionary) -> void:
+	if not (who is Dictionary) or not is_instance_valid(who.get("model")):
+		return
 	var m = who["model"]
 	var at: Vector3 = m.global_position
 	m.die(randf() < 0.6)
@@ -1513,7 +1717,10 @@ func _tick_drops(delta: float) -> void:
 	for item in drops.duplicate():
 		item["time"] -= delta
 		var node = item["node"]
-		var near = car == null and node.position.distance_to(player.global_position) < 1.3
+		if not is_instance_valid(node):
+			drops.erase(item)
+			continue
+		var near = not is_instance_valid(car) and node.position.distance_to(player.global_position) < 1.3
 		if near:
 			if item["kind"] == "money":
 				GameState.add_money(item["value"])
@@ -1544,6 +1751,9 @@ func strike() -> void:
 	var reach = 3.4 if whip else 1.6
 	var hit = false
 	for p in peds:
+		if not is_instance_valid(p):
+			peds.erase(p)
+			continue
 		var rel: Vector3 = p.global_position - player.global_position
 		if p.visible and not p.dead and rel.length() < reach and rel.normalized().dot(forward) > 0.3:
 			hit = true
@@ -1555,8 +1765,10 @@ func strike() -> void:
 				p.down = 4.0
 				wanted.crime(1)
 	for o in guards + wanted.officers:
+		if not (o is Dictionary) or not is_instance_valid(o.get("model")):
+			continue
 		var rel: Vector3 = o["model"].global_position - player.global_position
-		if o["health"] > 0 and rel.length() < reach and rel.normalized().dot(forward) > 0.3:
+		if o.get("health", 0.0) > 0 and rel.length() < reach and rel.normalized().dot(forward) > 0.3:
 			hit = true
 			_harm(o, 2 if whip else 1)
 	if hit:
@@ -1567,21 +1779,24 @@ func strike() -> void:
 ## Cars are weapons too.
 func _tick_road_kills(delta: float) -> void:
 	_road_kill_wait -= delta
-	if car == null or absf(car.speed()) < 6.0:
+	if not is_instance_valid(car) or absf(car.speed()) < 6.0:
 		return
 	for p in peds:
-		if p.visible and not p.dead and p.global_position.distance_to(car.global_position) < 2.2:
+		if is_instance_valid(p) and p.visible and not p.dead and p.global_position.distance_to(car.global_position) < 2.2:
 			kill_ped(p)
 	for o in guards + wanted.officers:
-		if o["health"] > 0 and o["model"].global_position.distance_to(car.global_position) < 2.2:
+		if o is Dictionary and is_instance_valid(o.get("model")) and o.get("health", 0) > 0 and o["model"].global_position.distance_to(car.global_position) < 2.2:
 			_harm(o, 9)
 
 
 func _on_shell(at: Vector3) -> void:
 	Effects.explosion(self, at, 4.0)
 	Sfx.play("crash")
-	rig.shake(0.15)
-	var here: Vector3 = car.global_position if car != null else player.global_position
+	if is_instance_valid(rig):
+		rig.shake(0.15)
+	if not is_instance_valid(player):
+		return
+	var here: Vector3 = car.global_position if is_instance_valid(car) else player.global_position
 	if here.distance_to(at) < 5.0:
 		_take_fire(30.0)
 
@@ -1617,6 +1832,20 @@ func _garage_paint() -> void:
 
 
 func _area_name(p: Vector3) -> String:
+	if p.x < -180.0 and p.z < -180.0:
+		return "Matero"
+	if p.x > 180.0 and p.z < -180.0:
+		return "Northmead"
+	if p.x < -180.0 and absf(p.z) <= 180.0:
+		return "Industrial Area"
+	if p.x > 180.0 and absf(p.z) <= 180.0:
+		return "Kalingalinga"
+	if p.x < -180.0 and p.z > 180.0:
+		return "Kanyama"
+	if p.x > 180.0 and p.z > 180.0:
+		return "Chilenje"
+	if absf(p.x) <= 100.0 and p.z > 180.0:
+		return "Kamwala Extension"
 	if absf(p.x) < 10.0:
 		return "Cairo Road"
 	if absf(p.z) < 10.0:
@@ -1636,10 +1865,14 @@ func _update_hud(here: Vector3) -> void:
 	blips.append([Vector3(72, 0, -228), "A", Color("b0e0ff")])
 	blips.append([Vector3(Train.LINE, 0, Train.HALT), "R", Color("c8c8c8")])
 	for id in friends:
-		blips.append([friends[id].position, {"mutale": "S", "temba": "T", "lubinda": "L"}.get(id, "?"), Color("ff9ad0")])
+		if is_instance_valid(friends[id]):
+			blips.append([friends[id].position, {"mutale": "S", "temba": "T", "lubinda": "L"}.get(id, "?"), Color("ff9ad0")])
+	for job in _side_job_npcs:
+		if missions.can_start(str(job["id"])) and is_instance_valid(job["model"]):
+			blips.append([job["model"].position, "H", Color("ffd36b")])
 	hud.set_area(_area_name(here))
 	hud.set_vehicle(car)
-	hud.set_speed_lines(absf(car.speed()) if car != null else 0.0)
+	hud.set_speed_lines(absf(car.speed()) if is_instance_valid(car) else 0.0)
 	_toolbox.visible = not s.is_empty() and str(s["type"]) == "collect"
 	_beacon.visible = not s.is_empty()
 	var goal = missions.target()

@@ -33,12 +33,13 @@ jobs:
         run: |
           bash ci/install_godot.sh "Godot_v${GODOT_VERSION}-stable_win64.exe.zip" \
             windows_release_x86_64.exe windows_debug_x86_64.exe
-          echo "GODOT=$HOME/godot-dl/editor/Godot_v${GODOT_VERSION}-stable_win64_console.exe" >> "$GITHUB_ENV"
+          echo "GODOT=$(cygpath -m "$HOME/godot-dl/editor/Godot_v${GODOT_VERSION}-stable_win64_console.exe")" >> "$GITHUB_ENV"
 
       - name: Download city models (CC0)
         run: python3 tools/fetch_city.py
       - name: Validate project
-        run: bash ci/validate.sh "$GODOT"
+        shell: pwsh
+        run: ./ci/validate_windows.ps1
 
       - name: Export EXE
         run: |
@@ -46,17 +47,21 @@ jobs:
           "$GODOT" --headless --path . --export-release "Windows Desktop" builds/windows/GrandTheftLusaka.exe
 
       - name: Verify files and check the exported game starts
+        shell: pwsh
         run: |
-          cd builds/windows
-          for f in GrandTheftLusaka.exe GrandTheftLusaka.pck; do
-            [ -s "$f" ] || { echo "::error::$f is missing or empty"; exit 1; }
-          done
-          code=0
-          timeout 120 ./GrandTheftLusaka.exe --headless --fixed-fps 60 --quit-after 600 --log-file exported.log || code=$?
-          cat exported.log || true
-          [ "$code" -eq 0 ] || { echo "::error::Exported game exited with code $code"; exit 1; }
-          if grep -E "SCRIPT ERROR|Parse Error" exported.log; then echo "::error::Script errors in exported game"; exit 1; fi
-          rm -f exported.log
+          $exe = (Resolve-Path "builds/windows/GrandTheftLusaka.exe").Path
+          $pck = (Resolve-Path "builds/windows/GrandTheftLusaka.pck").Path
+          if ((Get-Item $exe).Length -le 0) { throw "EXE is empty" }
+          if ((Get-Item $pck).Length -le 0) { throw "PCK is empty" }
+          $log = Join-Path $PWD "builds/windows/exported.log"
+          $proc = Start-Process -FilePath $exe -ArgumentList @("--headless", "--fixed-fps", "60", "--quit-after", "600", "--log-file", $log) -PassThru -NoNewWindow
+          if (-not $proc.WaitForExit(90000)) { Stop-Process -Id $proc.Id -Force; throw "Exported game did not exit within 90 seconds" }
+          if (Test-Path $log) { Get-Content $log }
+          if ($proc.ExitCode -ne 0) { throw "Exported game exited with code $($proc.ExitCode)" }
+          if (Test-Path $log) {
+            if (Select-String -Path $log -Pattern "SCRIPT ERROR|Parse Error|Invalid access to property|Invalid call") { throw "Runtime script errors in exported game" }
+            Remove-Item $log -Force
+          }
 
       - name: Package ZIP
         shell: pwsh

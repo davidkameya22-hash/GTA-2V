@@ -13,6 +13,8 @@ var _braking: bool = false
 var stalled: float = 0.0
 var body: String = "sedan"
 var tint: String = "ffffff"
+var health: float = 100.0
+var destroyed: bool = false
 
 
 func setup(waypoints: Array, start_fraction: float, model_name: String, color: Color) -> void:
@@ -29,7 +31,8 @@ func setup(waypoints: Array, start_fraction: float, model_name: String, color: C
 	var parts = CarModel.build(holder, model_name, color)
 	_parts = parts
 	var shape = BoxShape3D.new()
-	shape.size = Vector3(2.0, 1.3, float(parts["length"]))
+	var width = 0.92 if model_name == "motorbike" else (2.55 if model_name in ["bus", "truck", "army_truck"] else 2.0)
+	shape.size = Vector3(width, 1.3, float(parts["length"]))
 	var col = CollisionShape3D.new()
 	col.shape = shape
 	col.position.y = 0.75
@@ -50,8 +53,36 @@ func setup(waypoints: Array, start_fraction: float, model_name: String, color: C
 		walk -= seg
 
 
+func apply_damage(amount: float) -> void:
+	if destroyed:
+		return
+	health = maxf(0.0, health - maxf(0.0, amount))
+	if health <= 0.0:
+		destroy()
+
+
+func destroy() -> void:
+	if destroyed:
+		return
+	destroyed = true
+	current = 0.0
+	stalled = 99999.0
+	remove_from_group("traffic")
+	remove_from_group("road_obstacle")
+	collision_layer = 0
+	collision_mask = 0
+	# Darken the remaining body into a readable roadside wreck.
+	for mesh in _parts["shell"].find_children("*", "MeshInstance3D", true, false):
+		var material = mesh.material_override
+		if material is StandardMaterial3D:
+			var charred = material.duplicate()
+			charred.albedo_color = charred.albedo_color.darkened(0.72)
+			charred.emission_enabled = false
+			mesh.material_override = charred
+
+
 func _physics_process(delta: float) -> void:
-	if path.is_empty():
+	if destroyed or path.is_empty():
 		return
 	var goal: Vector3 = path[_next]
 	var to = goal - position
@@ -81,7 +112,7 @@ func _physics_process(delta: float) -> void:
 func _is_blocked(dir: Vector3) -> bool:
 	var right = dir.cross(Vector3.UP)
 	for other in get_tree().get_nodes_in_group("road_obstacle"):
-		if other == self or not other.visible:
+		if not is_instance_valid(other) or other == self or not other.visible:
 			continue
 		# Break junction gridlock between AI cars only.
 		if _blocked_time > 5.0 and other.is_in_group("traffic"):

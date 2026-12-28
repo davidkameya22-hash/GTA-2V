@@ -7,9 +7,11 @@ signal dialogue(speaker: String, lines: Array)
 signal completed(title: String, money: int)
 signal failed(reason: String)
 signal checkpoint
+signal carry_changed(active: bool)
 
 const DIR = "res://data/missions/"
-const FILES = ["homecoming.json", "repossession.json", "speakers.json", "tape.json", "paper_trail.json", "night_train.json", "wings.json"]
+const FILES = ["homecoming.json", "repossession.json", "speakers.json", "tape.json", "paper_trail.json", "night_train.json", "wings.json",
+	"market_hustle.json", "kanyama_watch.json", "northmead_courier.json"]
 
 var missions: Dictionary = {}
 var active: Dictionary = {}
@@ -17,6 +19,7 @@ var timer: float = 0.0
 ## Set by the game scene. -1 means "not known yet".
 var targets_left: int = -1
 var stars: int = -1
+var carrying: bool = false
 
 
 func _ready() -> void:
@@ -63,7 +66,15 @@ func target() -> Vector3:
 	var s = step()
 	if s.is_empty():
 		return Vector3.ZERO
-	return Vector3(float(s["target"][0]), 0, float(s["target"][1]))
+	if str(s.get("type", "")) == "carry" and not carrying:
+		return _point(s.get("source", s.get("target", [0, 0])))
+	return _point(s.get("target", [0, 0]))
+
+
+func _point(value) -> Vector3:
+	if value is Array and value.size() >= 2:
+		return Vector3(float(value[0]), 0.0, float(value[1]))
+	return Vector3.ZERO
 
 
 func objective() -> String:
@@ -83,15 +94,28 @@ func tick(delta: float, player_pos: Vector3, car) -> void:
 	if timer > 0.0:
 		timer = maxf(0.0, timer - delta)
 		updated.emit()
-	if car != null and car.health <= 0.0:
+	if is_instance_valid(car) and car.health <= 0.0:
 		fail("The vehicle is wrecked.")
 		return
 	match str(s["type"]):
+		"carry":
+			if is_instance_valid(car):
+				return
+			if Input.is_action_just_pressed("interact"):
+				if not carrying and player_pos.distance_to(_point(s.get("source", [0, 0]))) <= float(s.get("pickup_radius", 3.0)):
+					carrying = true
+					carry_changed.emit(true)
+					GameState.notice.emit("Heavy load picked up. Walk it to the marked drop-off.")
+				elif carrying and _near(player_pos, float(s.get("drop_radius", 3.0))):
+					carrying = false
+					carry_changed.emit(false)
+					Sfx.play("success")
+					advance()
 		"steal_air":
-			if car != null and car.spec.has("lift"):
+			if is_instance_valid(car) and car.spec.has("lift"):
 				advance()
 		"fly_to":
-			if car != null and car.spec.has("lift") and car.global_position.y > 6.0 and _near(car.global_position, float(s.get("radius", 30.0))):
+			if is_instance_valid(car) and car.spec.has("lift") and car.global_position.y > 6.0 and _near(car.global_position, float(s.get("radius", 30.0))):
 				advance()
 		"shoot", "fight", "rob_train":
 			if targets_left == 0:
@@ -100,16 +124,17 @@ func tick(delta: float, player_pos: Vector3, car) -> void:
 			if stars == 0:
 				advance()
 		"enter_vehicle":
-			if car != null:
+			var required_id = str(s.get("vehicle_id", ""))
+			if is_instance_valid(car) and (required_id == "" or str(car.id) == required_id):
 				advance()
 		"drive_to":
-			if car != null and _near(car.global_position, float(s.get("radius", 7.0))) and absf(car.speed()) < 6.0:
+			if is_instance_valid(car) and _near(car.global_position, float(s.get("radius", 7.0))) and absf(car.speed()) < 6.0:
 				if s.has("bonus_money") and timer > 0.0:
 					GameState.add_money(int(s["bonus_money"]))
 					GameState.notice.emit("Quick delivery! Bonus K%d" % int(s["bonus_money"]))
 				advance()
 		"collect":
-			if car == null and _near(player_pos, 1.6):
+			if not is_instance_valid(car) and _near(player_pos, 1.6):
 				Sfx.play("pickup")
 				advance()
 
@@ -135,6 +160,9 @@ func advance() -> void:
 
 
 func fail(reason: String) -> void:
+	if carrying:
+		carrying = false
+		carry_changed.emit(false)
 	# Rewind to the last checkpoint.
 	var i = GameState.mission_step
 	while i > 0 and not active["steps"][i].get("checkpoint", false):
@@ -147,6 +175,9 @@ func fail(reason: String) -> void:
 
 
 func _enter_step() -> void:
+	if carrying:
+		carrying = false
+		carry_changed.emit(false)
 	targets_left = -1
 	stars = -1
 	var s = step()
