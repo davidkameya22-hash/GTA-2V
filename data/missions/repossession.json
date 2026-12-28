@@ -1,0 +1,80 @@
+{
+  "id": "repossession",
+  "title": "Repossession",
+  "arc": "Prologue: Back on the Map",
+  "kind": "main",
+  "armed_only": true,
+  "requires": [
+    "homecoming"
+  ],
+  "reward": {
+    "money": 1500,
+    "reputation": 80
+  },
+  "next": "speakers",
+  "steps": [
+    {
+      "type": "talk",
+      "objective": "Ma M has news. Talk to her",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "checkpoint": true,
+      "lines": [
+        "Crownline's men took my service car. Their lockboxes at the bus stop hold the papers.",
+        "I did not tell you to break them. I did not tell you not to."
+      ]
+    },
+    {
+      "type": "drive_to",
+      "objective": "Drive to the bus stop on Great East Road",
+      "target": [
+        -42,
+        3.5
+      ],
+      "radius": 9
+    },
+    {
+      "type": "shoot",
+      "objective": "Break the three Crownline lockboxes (draw: Q, fire: click)",
+      "target": [
+        -42,
+        22
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "escape",
+      "objective": "Police! Lose your wanted stars",
+      "target": [
+        -42,
+        22
+      ]
+    },
+    {
+      "type": "drive_to",
+      "objective": "Get back to the garage",
+      "target": [
+        24,
+        22
+      ],
+      "radius": 9
+    },
+    {
+      "type": "talk",
+      "objective": "Tell Ma M it is done",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "lines": [
+        "I heard sirens all the way from here.",
+        "Crownline will remember this. So will I."
+      ]
+    }
+  ],
+  "briefing": "Crownline took Ma M's service car and locked the papers in boxes by the bus stop. Time to remind Kade that this family does not roll over."
+}

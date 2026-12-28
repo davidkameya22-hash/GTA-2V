@@ -1,0 +1,90 @@
+{
+  "id": "paper_trail",
+  "title": "Paper Trail",
+  "arc": "Act III: The Book",
+  "kind": "main",
+  "armed_only": true,
+  "requires": [
+    "tape"
+  ],
+  "reward": {
+    "money": 8000,
+    "reputation": 250
+  },
+  "next": "night_train",
+  "steps": [
+    {
+      "type": "talk",
+      "objective": "Lubinda wants to talk. Alone",
+      "target": [
+        18,
+        58
+      ],
+      "speaker": "Lubinda Mwale",
+      "lines": [
+        "I introduced you to Kade. I told you he was a promoter. I knew what he was.",
+        "His book is in a strongbox behind the market. Let me help put this right."
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "drive_to",
+      "objective": "Drive to the back of the market",
+      "target": [
+        -58,
+        71
+      ],
+      "radius": 10
+    },
+    {
+      "type": "fight",
+      "objective": "Take out Kade's men",
+      "target": [
+        -42,
+        71
+      ],
+      "count": 6,
+      "checkpoint": true
+    },
+    {
+      "type": "shoot",
+      "objective": "Break open the strongboxes",
+      "target": [
+        -42,
+        71
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "escape",
+      "objective": "Every police car in town is out. Lose them",
+      "target": [
+        -42,
+        71
+      ]
+    },
+    {
+      "type": "drive_to",
+      "objective": "Bring the book to the garage",
+      "target": [
+        24,
+        22
+      ],
+      "radius": 9
+    },
+    {
+      "type": "talk",
+      "objective": "Hand over the book",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "lines": [
+        "Every name. Every made-up kwacha. Kade cannot collect what the whole compound can read.",
+        "He will come for us himself next. Good. This time we are ready."
+      ]
+    }
+  ],
+  "briefing": "One tape is a rumour. Kade's own book is proof. Lubinda knows where it is, and wants to make amends."
+}

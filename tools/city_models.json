@@ -1,0 +1,232 @@
+{
+ "vehicles/pickup": {
+  "slug": "farm-pickup-truck",
+  "url": "https://cdn.mint.gg/owned-artifacts/e1479a652eccfac1b0fc86b27820280dbf16aadb3d8481320cc31fd25bf150a3",
+  "bytes": 2445168
+ },
+ "vehicles/police": {
+  "slug": "police-pickup-truck",
+  "url": "https://cdn.mint.gg/owned-artifacts/0963349c32870fa8b314d1e69b0a6948e898cd073ddfcecebf162bdd90aaadf9",
+  "bytes": 1808112
+ },
+ "vehicles/minibus": {
+  "slug": "passenger-minibus",
+  "url": "https://cdn.mint.gg/owned-artifacts/d5ed252d5266c47c8040d65b7b82014cf98abe9dc535b2e647331df6b4ce11fa",
+  "bytes": 1854668
+ },
+ "vehicles/bus": {
+  "slug": "city-transit-bus",
+  "url": "https://cdn.mint.gg/owned-artifacts/61cc50d5a53f04b70873b4048280e19dcd3c07806ef19a7b7fe96adb1ad4b49a",
+  "bytes": 1769064
+ },
+ "vehicles/hatchback": {
+  "slug": "beige-hatchback-car",
+  "url": "https://cdn.mint.gg/owned-artifacts/9a5d9d6c8532f9ae7391380c3d319e448d6800640b55e2777061c0c5c4c6cb61",
+  "bytes": 2081472
+ },
+ "vehicles/saloon": {
+  "slug": "1990s-family-sedan",
+  "url": "https://cdn.mint.gg/owned-artifacts/9d427c92b969bace14d6a8feaa822a13d56051478535ccf874cef4186a0c63f4",
+  "bytes": 1791052
+ },
+ "vehicles/suv": {
+  "slug": "1990s-boxy-suv",
+  "url": "https://cdn.mint.gg/owned-artifacts/66266d13216ab552070ca5c84221de50572bb63a2c276d135f356a4f234ca780",
+  "bytes": 1710408
+ },
+ "vehicles/motorbike": {
+  "slug": "blue-street-motorbike",
+  "url": "https://cdn.mint.gg/owned-artifacts/3e7e6206c66300fda648a0570a411fcea5dd0d38b7c32edf48e53ae11aaf799e",
+  "bytes": 2296156
+ },
+ "vehicles/cyclist": {
+  "slug": "woman-riding-a-bicycle",
+  "url": "https://cdn.mint.gg/owned-artifacts/6b51fbbc9a2967bd89fa1909fc0f88eb43c4b03fa9451da7e1b6d3e7400104ff",
+  "bytes": 2406772
+ },
+ "props/motorbike_taxi": {
+  "slug": "motorcycle-taxi-with-rider",
+  "url": "https://cdn.mint.gg/owned-artifacts/5f06fb579f1191d213339c6fa4e67c0a4c7268b34d469c5176dbbfdf8ad529ac",
+  "bytes": 1903272
+ },
+ "props/bicycle": {
+  "slug": "classic-roadster-bicycle",
+  "url": "https://cdn.mint.gg/owned-artifacts/07ae96f706e052055aad955d94ed1736f1d40ac76c1e047b294734c052feb5d0",
+  "bytes": 2138716
+ },
+ "props/bicycle_city": {
+  "slug": "city-commuter-bicycle",
+  "url": "https://cdn.mint.gg/owned-artifacts/68532e2f1b2723c8eff3dc01241c05ea7e0d47752cc241d4603626c0e13747c1",
+  "bytes": 2239132
+ },
+ "props/jacaranda": {
+  "slug": "purple-jacaranda-tree",
+  "url": "https://cdn.mint.gg/owned-artifacts/654f721c96ddbe025c0bd08b8f174bd91a206cd37a8ea3b32f4b67df2edbac17",
+  "bytes": 3544084
+ },
+ "props/mango": {
+  "slug": "mango-tree",
+  "url": "https://cdn.mint.gg/owned-artifacts/5ddd56c4154530a04be78de5cb2b1acb18c7f78cf518e571e72963710c75e609",
+  "bytes": 3184392
+ },
+ "props/acacia": {
+  "slug": "savanna-acacia-tree",
+  "url": "https://cdn.mint.gg/owned-artifacts/f9b082a572ffa7d55c2d518368399ddf94b98333af10cb5d70a3b615470254a5",
+  "bytes": 3154468
+ },
+ "props/palm": {
+  "slug": "royal-palm-tree",
+  "url": "https://cdn.mint.gg/owned-artifacts/de95ca6ffb13f0047be667403706c61b16f1b801920ca86c1ec1bff9e400506c",
+  "bytes": 3266676
+ },
+ "props/bench": {
+  "slug": "park-bench",
+  "url": "https://cdn.mint.gg/owned-artifacts/db6cd3212320e0353314eba727b5c4790ab1c3d92e00ccc735545bc4fb08f068",
+  "bytes": 1857732
+ },
+ "props/food_kiosk": {
+  "slug": "street-food-kiosk",
+  "url": "https://cdn.mint.gg/owned-artifacts/8feb146ce71f240ed78e40e955f34efd4588ef67b0590e3e942bc2c181f8d794",
+  "bytes": 2229920
+ },
+ "props/news_kiosk": {
+  "slug": "street-newsstand-kiosk",
+  "url": "https://cdn.mint.gg/owned-artifacts/577bba60668d0f730cfa98c208c4d0ffb55c20e4ec0cfbd08afedc610b10058f",
+  "bytes": 1980492
+ },
+ "props/wheelbarrow": {
+  "slug": "steel-wheelbarrow",
+  "url": "https://cdn.mint.gg/owned-artifacts/d2d59dcfcfe78624d2c1b7f7f12e41c51cf6833f704080aa9e49d10ac100160f",
+  "bytes": 1175492
+ },
+ "vehicles/helicopter": {
+  "slug": "police-helicopter",
+  "url": "https://cdn.mint.gg/owned-artifacts/b94bb3b4200241644a0073de5cd8fd0904c1b8fb9abed831a8a2b1207fbad2e5",
+  "bytes": 1840480
+ },
+ "vehicles/jet": {
+  "slug": "modern-fighter-jet",
+  "url": "https://cdn.mint.gg/owned-artifacts/de467885e3fe0aa6d8104ffaf3320e2b98f4e52384bda0920c424300a565399c",
+  "bytes": 1573764
+ },
+ "vehicles/plane": {
+  "slug": "single-engine-propeller-plane",
+  "url": "https://cdn.mint.gg/owned-artifacts/8a391eb33d751f6e3a4ebe8c6fea46f4da7a3fa4b6adbdd10bff73b06340ab7b",
+  "bytes": 1726560
+ },
+ "vehicles/tank": {
+  "slug": "vintage-world-war-tank",
+  "url": "https://cdn.mint.gg/owned-artifacts/e240932d5a10f73436751e309fe11575308c4ac14ab833a35fc33056fb2c0600",
+  "bytes": 2357824
+ },
+ "vehicles/sports": {
+  "slug": "black-sports-car",
+  "url": "https://cdn.mint.gg/owned-artifacts/976c83fc5cb1b2fa07eb22a3b938efe95ad8bdb77c5e1650950ce33d3a4da6d6",
+  "bytes": 1894204
+ },
+ "vehicles/muscle": {
+  "slug": "modern-muscle-car",
+  "url": "https://cdn.mint.gg/owned-artifacts/dd36fbf555e89d61484236d00643b3b5fb1b617a2944090ef9a8a751a2e70294",
+  "bytes": 1834184
+ },
+ "vehicles/taxi": {
+  "slug": "electric-taxi-car",
+  "url": "https://cdn.mint.gg/owned-artifacts/b228c546d96859c53ffdcdc55c9215fbdb25a781bd70c415a4160fbb7913cf45",
+  "bytes": 1871056
+ },
+ "vehicles/truck": {
+  "slug": "white-box-truck",
+  "url": "https://cdn.mint.gg/owned-artifacts/2483b9eaf52ddb168d0f9a416954d82b5adb868976d78bfbd713fb6756db013e",
+  "bytes": 1842288
+ },
+ "vehicles/ambulance": {
+  "slug": "off-road-ambulance",
+  "url": "https://cdn.mint.gg/owned-artifacts/c4407a90efc27df38d13edaf4aea033cbd765295ee212ba520e9a164fd623a06",
+  "bytes": 2041148
+ },
+ "vehicles/police_car": {
+  "slug": "european-police-car",
+  "url": "https://cdn.mint.gg/owned-artifacts/7f34ca5d4e37738f1d5d108d6bb72d17f032575296d97ab1c26e5fbd5b9c3cb5",
+  "bytes": 1979328
+ },
+ "props/police_motorcycle": {
+  "slug": "police-motorcycle",
+  "url": "https://cdn.mint.gg/owned-artifacts/dd5fc61093c14c087dccc2a208710760d5057a4dd4f992a02e0e6ed99a92a879",
+  "bytes": 2284652
+ },
+ "props/mountain_bike": {
+  "slug": "red-mountain-bike",
+  "url": "https://cdn.mint.gg/owned-artifacts/3669253903d76830d0d7a5302c97293504c4d829ec964366973420e9ce9062c9",
+  "bytes": 1931684
+ },
+ "props/road_bike": {
+  "slug": "road-racing-bicycle",
+  "url": "https://cdn.mint.gg/owned-artifacts/a8ac013da8f02defbc692dbae1734046a6493276df94c3bdebc01d558cd9aa6a",
+  "bytes": 2025196
+ },
+ "props/dirt_bike": {
+  "slug": "orange-dirt-bike",
+  "url": "https://cdn.mint.gg/owned-artifacts/c57fdc77829ad0606639b5ed0a359c012aa3f81ef17f2547f646bda54e2e2767",
+  "bytes": 2502232
+ },
+ "props/oak": {
+  "slug": "oak-tree",
+  "url": "https://cdn.mint.gg/owned-artifacts/5e2e98e58e934aa90811d6da49dc9913a7e5ec52873b384322216e6c68ee7a39",
+  "bytes": 3518144
+ },
+ "props/bush": {
+  "slug": "round-green-bush",
+  "url": "https://cdn.mint.gg/owned-artifacts/7f24d750e6eec3422bff592423e9a18f5cb90dbd678d99b40e7deed604fd55e2",
+  "bytes": 3273828
+ },
+ "props/boulder": {
+  "slug": "limestone-boulder",
+  "url": "https://cdn.mint.gg/owned-artifacts/676a0241df5f6226abb32e8eb53682e6c5a960fd851c208535b413e5bd953241",
+  "bytes": 1441792
+ },
+ "props/shophouse": {
+  "slug": "asian-shophouse-row",
+  "url": "https://cdn.mint.gg/owned-artifacts/ceee40086ce72b9ffffaa1a3a99d2d7f8d11c3b4a502c3463d8b0fd5b3a56daf",
+  "bytes": 2399596
+ },
+ "props/village_house": {
+  "slug": "african-village-house",
+  "url": "https://cdn.mint.gg/owned-artifacts/1a92f6aa456a0622a292d19de7430476b91441eefe1d049a52bbfb16933ce147",
+  "bytes": 2163956
+ },
+ "props/tower_flats": {
+  "slug": "apartment-tower-block",
+  "url": "https://cdn.mint.gg/owned-artifacts/7fb990653cda8d88b941cb30e03141b28e8fd1c90cceb10ab01399bfac90972a",
+  "bytes": 3795088
+ },
+ "props/police_station": {
+  "slug": "police-station-building",
+  "url": "https://cdn.mint.gg/owned-artifacts/3735a255e18f9a2669aca3b3db7bb6106250d1cbd14f56e8cbba2e0f1312b41f",
+  "bytes": 2020672
+ },
+ "props/barber": {
+  "slug": "barber-shop-building",
+  "url": "https://cdn.mint.gg/owned-artifacts/4c6a6f779d09f1f72f2da44f576afa2e93b9e0dd0cab3eba40e33a3ce9ab2117",
+  "bytes": 1956768
+ },
+ "props/house_a": {
+  "slug": "10-marla-house",
+  "url": "https://cdn.mint.gg/owned-artifacts/f76d400ff0a423b52c003330a09d173bbca3ea3f82820c9d457de83228a9adf3",
+  "bytes": 2017124
+ },
+ "vehicles/army_truck": {
+  "slug": "military-cargo-truck",
+  "url": "https://cdn.mint.gg/owned-artifacts/9ec1aa8eef90239c3a3117cba53022eff4802fd17c4688ae4e9802e7b16366f1",
+  "bytes": 1721648
+ },
+ "vehicles/locomotive": {
+  "slug": "blue-freight-diesel-locomotive",
+  "url": "https://cdn.mint.gg/owned-artifacts/3ee8583389e76e523d63c8b1c164ff7eb9ab4a33b1de7b8859372615727433fb",
+  "bytes": 2246980
+ },
+ "vehicles/wagon": {
+  "slug": "rusty-abandoned-boxcar",
+  "url": "https://cdn.mint.gg/owned-artifacts/c6b224ca77cb681b2be4136eafd6545c038f27e2bc53ed550c8fd766cb0d0eae",
+  "bytes": 2020000
+ }
+}

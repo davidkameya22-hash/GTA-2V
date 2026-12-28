@@ -1,0 +1,72 @@
+{
+  "id": "wings",
+  "title": "No Way Out",
+  "arc": "Act V: The Last Night",
+  "kind": "main",
+  "armed_only": true,
+  "requires": [
+    "night_train"
+  ],
+  "briefing": "Kade has called in favours and the soldiers are asking for you by name. He has a flight booked. Take one of the aircraft at his airstrip and put the truth over the whole city.",
+  "reward": {
+    "money": 20000,
+    "reputation": 500
+  },
+  "next": "",
+  "steps": [
+    {
+      "type": "talk",
+      "objective": "Lubinda knows Kade's plan",
+      "target": [
+        18,
+        58
+      ],
+      "speaker": "Lubinda Mwale",
+      "lines": [
+        "He leaves at dawn. Those aircraft at the airstrip are how he moves.",
+        "Temba has printed every page. Take a plane and let it rain over town."
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "steal_air",
+      "objective": "Take an aircraft at the airstrip (A on the map)",
+      "target": [
+        72,
+        -228
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "fly_to",
+      "objective": "Fly over the city centre and drop the pages",
+      "target": [
+        0,
+        0
+      ],
+      "radius": 45
+    },
+    {
+      "type": "escape",
+      "objective": "The army is after you. Get clear",
+      "target": [
+        0,
+        0
+      ],
+      "stars": 4
+    },
+    {
+      "type": "talk",
+      "objective": "Come home to the garage",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "lines": [
+        "It was snowing paper on Cairo Road. Debts, names, his signature on every one.",
+        "Kade did not catch his flight. Welcome home, my son. Properly, this time."
+      ]
+    }
+  ]
+}

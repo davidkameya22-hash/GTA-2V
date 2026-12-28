@@ -1,0 +1,176 @@
+{
+  "kondwani": {
+    "model": "kondwani",
+    "name": "Kondwani",
+    "role": "The driver who came home. The lead of the story",
+    "placeholder": false,
+    "armed": true,
+    "skin": "6b4029",
+    "hair_color": "15100c",
+    "hair": "short",
+    "glasses": "",
+    "beard": true,
+    "chain": false,
+    "outfits": [
+      {
+        "name": "Street",
+        "top": "2f3b2f",
+        "legs": "24262c",
+        "shoes": "d8d4c8",
+        "stripe": ""
+      },
+      {
+        "name": "Green Eagle",
+        "top": "0f7a3d",
+        "legs": "17171a",
+        "shoes": "eeeeee",
+        "stripe": "e07b1f"
+      },
+      {
+        "name": "Night",
+        "top": "151517",
+        "legs": "151517",
+        "shoes": "222222",
+        "stripe": ""
+      }
+    ],
+    "walk": 4.7,
+    "stage_spot": [
+      0,
+      0
+    ],
+    "lines": []
+  },
+  "mutale": {
+    "model": "mutale",
+    "name": "Mutale Banda",
+    "role": "Showman and MC. Fills a room, owes half of it money",
+    "placeholder": false,
+    "skin": "7a4a30",
+    "hair_color": "e0408f",
+    "hair": "short",
+    "glasses": "eeeeee",
+    "beard": false,
+    "chain": false,
+    "outfits": [
+      {
+        "name": "Blue puffer",
+        "top": "1b57d6",
+        "legs": "c4262e",
+        "shoes": "eeeeee",
+        "stripe": ""
+      },
+      {
+        "name": "Stage red and blue",
+        "top": "c4262e",
+        "legs": "1b3f9e",
+        "shoes": "111111",
+        "stripe": "1b57d6"
+      },
+      {
+        "name": "All black",
+        "top": "17171a",
+        "legs": "1f1f24",
+        "shoes": "eeeeee",
+        "stripe": ""
+      }
+    ],
+    "walk": 4.6,
+    "stage_spot": [
+      44,
+      -20
+    ],
+    "lines": [
+      "Kondwani! Three years gone and you still walk like you own Cairo Road.",
+      "My show at the bus stop died when Crownline took the speakers. I want them back."
+    ]
+  },
+  "temba": {
+    "model": "temba",
+    "name": "Temba Zulu",
+    "role": "Producer. Records the city from a back room in Kamwala",
+    "placeholder": false,
+    "skin": "6b4029",
+    "hair_color": "111111",
+    "hair": "cap",
+    "glasses": "",
+    "beard": true,
+    "chain": false,
+    "outfits": [
+      {
+        "name": "Black leather",
+        "top": "151517",
+        "legs": "202026",
+        "shoes": "111111",
+        "stripe": ""
+      },
+      {
+        "name": "Studio blue",
+        "top": "1f46d8",
+        "legs": "2a2d33",
+        "shoes": "eeeeee",
+        "stripe": ""
+      },
+      {
+        "name": "Red jacket",
+        "top": "b51f27",
+        "legs": "17171a",
+        "shoes": "eeeeee",
+        "stripe": ""
+      }
+    ],
+    "walk": 4.4,
+    "stage_spot": [
+      -30,
+      18
+    ],
+    "lines": [
+      "I record everything. Crownline forgets that.",
+      "A man who signs without reading ends up singing for free."
+    ]
+  },
+  "lubinda": {
+    "model": "lubinda",
+    "name": "Lubinda Mwale",
+    "role": "Fixer. Knows every garage, driver and doorman",
+    "placeholder": false,
+    "skin": "754732",
+    "hair_color": "16100c",
+    "hair": "braids",
+    "glasses": "",
+    "beard": false,
+    "chain": true,
+    "outfits": [
+      {
+        "name": "Plaid overshirt",
+        "top": "b8323a",
+        "legs": "26303f",
+        "shoes": "eeeeee",
+        "stripe": "e8e8e8"
+      },
+      {
+        "name": "White vest",
+        "top": "ececec",
+        "legs": "3b4a63",
+        "shoes": "111111",
+        "stripe": ""
+      },
+      {
+        "name": "Night out",
+        "top": "111114",
+        "legs": "111114",
+        "shoes": "eeeeee",
+        "stripe": ""
+      }
+    ],
+    "walk": 4.8,
+    "stage_spot": [
+      18,
+      58
+    ],
+    "lines": [
+      "I can find you anything. Getting you out again costs extra.",
+      "Ma M fed me when nobody would. So whatever this is, I am in."
+    ]
+  }
+}

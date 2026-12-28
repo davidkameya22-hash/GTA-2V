@@ -1,0 +1,72 @@
+{
+  "id": "speakers",
+  "title": "Loud and Clear",
+  "arc": "Act I: The Debt",
+  "kind": "main",
+  "armed_only": true,
+  "requires": [
+    "repossession"
+  ],
+  "reward": {
+    "money": 2500,
+    "reputation": 100
+  },
+  "next": "tape",
+  "steps": [
+    {
+      "type": "talk",
+      "objective": "Mutale is shouting about his speakers. Find him",
+      "target": [
+        44,
+        -20
+      ],
+      "speaker": "Mutale Banda",
+      "lines": [
+        "They took my speakers! All of them. A showman with no sound is just a man in nice shoes.",
+        "Crownline is holding them on the west side. Kade's boys are sitting on them like hens."
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "drive_to",
+      "objective": "Drive to the Crownline yard on the west road",
+      "target": [
+        -80,
+        8
+      ],
+      "radius": 10
+    },
+    {
+      "type": "fight",
+      "objective": "Deal with the Crownline guards (draw: Q, fire: click)",
+      "target": [
+        -80,
+        26
+      ],
+      "count": 3,
+      "checkpoint": true
+    },
+    {
+      "type": "escape",
+      "objective": "Police! Lose your wanted stars",
+      "target": [
+        -80,
+        26
+      ]
+    },
+    {
+      "type": "talk",
+      "objective": "Tell Mutale his sound is coming home",
+      "target": [
+        44,
+        -20
+      ],
+      "speaker": "Mutale Banda",
+      "lines": [
+        "You see? I told them you were back. Nobody believed me. I barely believed me.",
+        "Saturday, I play. Kade can buy a ticket like everyone else."
+      ]
+    }
+  ],
+  "briefing": "Mutale cannot play without his speakers, and Crownline is holding them on the west road."
+}

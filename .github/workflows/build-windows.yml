@@ -1,0 +1,84 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.8"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Cache Godot downloads
+        uses: actions/cache@v5
+        with:
+          path: ~/godot-dl/*.*
+          key: godot-${{ env.GODOT_VERSION }}-windows
+
+      - name: Install Godot and Windows templates
+        run: |
+          bash ci/install_godot.sh "Godot_v${GODOT_VERSION}-stable_win64.exe.zip" \
+            windows_release_x86_64.exe windows_debug_x86_64.exe
+          echo "GODOT=$HOME/godot-dl/editor/Godot_v${GODOT_VERSION}-stable_win64_console.exe" >> "$GITHUB_ENV"
+
+      - name: Download city models (CC0)
+        run: python3 tools/fetch_city.py
+      - name: Validate project
+        run: bash ci/validate.sh "$GODOT"
+
+      - name: Export EXE
+        run: |
+          mkdir -p builds/windows
+          "$GODOT" --headless --path . --export-release "Windows Desktop" builds/windows/GrandTheftLusaka.exe
+
+      - name: Verify files and check the exported game starts
+        run: |
+          cd builds/windows
+          for f in GrandTheftLusaka.exe GrandTheftLusaka.pck; do
+            [ -s "$f" ] || { echo "::error::$f is missing or empty"; exit 1; }
+          done
+          code=0
+          timeout 120 ./GrandTheftLusaka.exe --headless --fixed-fps 60 --quit-after 600 --log-file exported.log || code=$?
+          cat exported.log || true
+          [ "$code" -eq 0 ] || { echo "::error::Exported game exited with code $code"; exit 1; }
+          if grep -E "SCRIPT ERROR|Parse Error" exported.log; then echo "::error::Script errors in exported game"; exit 1; fi
+          rm -f exported.log
+
+      - name: Package ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path builds/windows/* -DestinationPath builds/GrandTheftLusaka-Windows.zip -Force
+          if ((Get-Item builds/GrandTheftLusaka-Windows.zip).Length -eq 0) { throw "ZIP is empty" }
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: GrandTheftLusaka-exe
+          path: builds/windows/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: GrandTheftLusaka-Windows-zip
+          path: builds/GrandTheftLusaka-Windows.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: windows-logs
+          path: builds/logs/
+          if-no-files-found: ignore

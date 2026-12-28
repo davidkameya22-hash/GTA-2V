@@ -1,0 +1,21 @@
+{
+  "id": "homecoming",
+  "title": "Homecoming",
+  "arc": "Prologue: Back on the Map",
+  "kind": "main",
+  "requires": [],
+  "reward": {"money": 500, "reputation": 40},
+  "next": "repossession",
+  "steps": [
+    {"type": "talk", "objective": "Talk to Ma M at the garage", "target": [36, 28], "speaker": "Ma M", "checkpoint": true,
+     "lines": ["Kondwani! Three years, and one phone call. The lease is due and Crownline has my service car.", "Start small. Fetch my spanner set from the workshop."]},
+    {"type": "collect", "objective": "Pick up the spanner set in the workshop", "target": [40, 42]},
+    {"type": "enter_vehicle", "objective": "Get into the garage sedan", "target": [24, 22]},
+    {"type": "drive_to", "objective": "Drive to Chanda Spares on Cairo Road. Keep left!", "target": [-3.5, -40], "radius": 8, "checkpoint": true},
+    {"type": "talk", "objective": "Get out and speak to Mr Chanda", "target": [-11, -40], "speaker": "Mr Chanda",
+     "lines": ["Ma M's order? Brake pads and filters, all packed.", "Tell her she still owes me a plate of nshima."]},
+    {"type": "drive_to", "objective": "Take the parts back to the garage", "target": [24, 22], "radius": 8, "checkpoint": true, "bonus_seconds": 60, "bonus_money": 150},
+    {"type": "talk", "objective": "Hand the parts to Ma M", "target": [36, 28], "speaker": "Ma M",
+     "lines": ["Good work. This garage is your base now.", "Lubinda has been asking about you. Mutale too. The city remembers."]}
+  ]
+}

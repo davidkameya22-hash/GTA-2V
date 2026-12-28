@@ -1,0 +1,74 @@
+{
+  "id": "tape",
+  "title": "The Tape",
+  "arc": "Act II: The Record",
+  "kind": "main",
+  "armed_only": true,
+  "requires": [
+    "speakers"
+  ],
+  "reward": {
+    "money": 3500,
+    "reputation": 140
+  },
+  "next": "paper_trail",
+  "steps": [
+    {
+      "type": "talk",
+      "objective": "Temba has something recorded. Find him",
+      "target": [
+        -30,
+        18
+      ],
+      "speaker": "Temba Zulu",
+      "lines": [
+        "I record everything. Rehearsals, arguments, my neighbour's rooster.",
+        "Last week I recorded Kade saying how the debts are made up. His men want the tape. So get it to Ma M."
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "drive_to",
+      "objective": "Take the tape to the garage",
+      "target": [
+        24,
+        22
+      ],
+      "radius": 9,
+      "bonus_seconds": 45,
+      "bonus_money": 500
+    },
+    {
+      "type": "fight",
+      "objective": "Crownline followed you. Hold the garage",
+      "target": [
+        40,
+        11
+      ],
+      "count": 4,
+      "checkpoint": true
+    },
+    {
+      "type": "escape",
+      "objective": "Get clear of the police",
+      "target": [
+        40,
+        11
+      ]
+    },
+    {
+      "type": "talk",
+      "objective": "Give Ma M the tape",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "lines": [
+        "So he has been billing dead men and closed shops. My own husband is on this list.",
+        "One tape is a rumour. We need his book. Lubinda knows where he keeps it."
+      ]
+    }
+  ],
+  "briefing": "Temba has Kade on tape admitting that the debts are invented. Kade's men want it back."
+}

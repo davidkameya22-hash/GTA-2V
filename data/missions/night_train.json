@@ -1,0 +1,72 @@
+{
+  "id": "night_train",
+  "title": "The Night Train",
+  "arc": "Act IV: The Collector",
+  "kind": "main",
+  "armed_only": true,
+  "requires": [
+    "paper_trail"
+  ],
+  "briefing": "Kade knows his book is gone. He is moving his cash out of town on the goods train. Every kwacha in those wagons was taken from someone you know.",
+  "reward": {
+    "money": 6000,
+    "reputation": 200
+  },
+  "next": "wings",
+  "steps": [
+    {
+      "type": "talk",
+      "objective": "Ma M has heard about Kade's money",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "lines": [
+        "He is not stupid. He is putting the cash on the goods train tonight.",
+        "It stops at the Kafue Road halt. It does not stop for long."
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "drive_to",
+      "objective": "Drive to the halt on the western line",
+      "target": [
+        -190,
+        20
+      ],
+      "radius": 16
+    },
+    {
+      "type": "rob_train",
+      "objective": "Wait for the train to stop, then rob a wagon on foot",
+      "target": [
+        -200,
+        20
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "escape",
+      "objective": "The whole station saw you. Lose the police",
+      "target": [
+        -200,
+        20
+      ],
+      "stars": 3
+    },
+    {
+      "type": "talk",
+      "objective": "Bring the money home",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "lines": [
+        "This goes back to the people in the book. Every name.",
+        "Keep some bus fare. You have earned that much."
+      ]
+    }
+  ]
+}
