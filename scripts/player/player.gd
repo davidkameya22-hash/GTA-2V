@@ -13,7 +13,6 @@ var walk_speed: float = 4.6
 var driving: bool = false
 var frozen: bool = false
 var dancing: bool = false
-var carrying: bool = false
 var armed: bool = false
 var held: String = "pistol"
 var _dust: CPUParticles3D
@@ -89,9 +88,9 @@ func _physics_process(delta: float) -> void:
 	if camera_rig:
 		yaw = camera_rig.yaw
 	var dir = Basis(Vector3.UP, yaw) * Vector3(input.x, 0, input.y)
-	var sprinting = not carrying and not frozen and Input.is_action_pressed("sprint") and input.length() > 0.1 and stamina > 1.0
-	# Heavy sacks and crates change the movement profile: no sprinting and a slower, deliberate walk.
-	var speed = walk_speed * (0.62 if carrying else (1.75 if sprinting else 1.0))
+	var sprinting = not frozen and Input.is_action_pressed("sprint") and input.length() > 0.1 and stamina > 1.0
+	# A light push on a stick walks, a full push runs.
+	var speed = walk_speed * (1.75 if sprinting else 1.0)
 	stamina = clampf(stamina + (-18.0 if sprinting else 12.0) * delta, 0.0, 100.0)
 	health = minf(100.0, health + delta * 0.5)
 	velocity.x = move_toward(velocity.x, dir.x * speed, 40.0 * delta)

@@ -40,8 +40,8 @@ func _physics_process(delta: float) -> void:
 	var out = forward() * airspeed
 	velocity = Vector3(out.x, rise, out.z)
 	move_and_slide()
-	global_position.x = clampf(global_position.x, -260.0, 260.0)
-	global_position.z = clampf(global_position.z, -260.0, 260.0)
+	global_position.x = clampf(global_position.x, -360.0, 360.0)
+	global_position.z = clampf(global_position.z, -360.0, 360.0)
 	global_position.y = minf(global_position.y, 80.0)
 	var shell = _parts["shell"]
 	shell.rotation.x = lerpf(shell.rotation.x, -airspeed * 0.006, minf(1.0, delta * 3.0))

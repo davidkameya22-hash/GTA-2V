@@ -8,6 +8,9 @@ static var _settings
 
 
 static func exists(folder: String, slot: String) -> bool:
+	# Safe mode keeps the buildings but skips the heavier downloaded models.
+	if Settings.safe_mode and folder != "buildings":
+		return false
 	return slot != "" and ResourceLoader.exists(_path(folder, slot))
 
 

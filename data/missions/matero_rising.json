@@ -1,0 +1,55 @@
+{
+  "id": "matero_rising",
+  "title": "Matero Rising",
+  "arc": "Act VI: What Is Left",
+  "kind": "main",
+  "armed_only": true,
+  "requires": [
+    "wings"
+  ],
+  "briefing": "Kade is gone but his collectors are not. A man calling himself The Chairman has taken over the book, and his boys are going door to door in Matero.",
+  "reward": {
+    "money": 8000,
+    "reputation": 200
+  },
+  "next": "burn_the_fleet",
+  "steps": [
+    {
+      "type": "talk",
+      "objective": "Ma M has had a visitor",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "lines": [
+        "A boy came with a new receipt. Same debts, new stamp: The Chairman.",
+        "They are in Matero now, taking televisions out of people's houses."
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "fight",
+      "objective": "Stop the collectors in Matero",
+      "target": [
+        -88,
+        215
+      ],
+      "count": 5,
+      "checkpoint": true
+    },
+    {
+      "type": "talk",
+      "objective": "Tell Mutale the street is clear",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "lines": [
+        "The women are carrying their things back inside.",
+        "But he has trucks, my son. Trucks to carry off a whole compound."
+      ]
+    }
+  ]
+}

@@ -36,8 +36,21 @@ static func facade(color: Color) -> StandardMaterial3D:
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true
 		m.uv1_scale = Vector3(1.0 / 2.4, 1.0 / 3.0, 1.0 / 2.4)
+		var glow = Image.create_empty(96, 120, false, Image.FORMAT_RGB8)
+		glow.fill_rect(Rect2i(22, 30, 52, 60), Color("ffcf7a") if rng.randf() < 0.75 else Color("9cc4ff"))
+		glow.generate_mipmaps()
+		m.emission_texture = ImageTexture.create_from_image(glow)
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		m.emission = Color.WHITE
+		m.emission_energy_multiplier = 0.9
 		_materials[key] = m
 	return _materials[key]
+
+
+static func set_windows(lit: bool) -> void:
+	for key in _materials:
+		if str(key).begins_with("facade|"):
+			_materials[key].emission_enabled = lit
 
 
 static func grain(color: Color) -> StandardMaterial3D:

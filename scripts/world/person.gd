@@ -7,8 +7,9 @@ const PEDESTRIANS = ["ped_1", "ped_2", "ped_3", "ped_4"]
 const CLIPS = ["idle", "walk", "run", "wave", "talk"]
 
 static var _materials: Dictionary = {}
-## Shared retargeted clips, keyed by avatar slot and animation name.
-static var _animation_cache: Dictionary = {}
+## One animation set shared by every body of the same build. Copying the clips
+## for each person used up a phone's memory while loading.
+static var _libraries: Dictionary = {}
 
 
 static func path_of(slot: String) -> String:
@@ -17,7 +18,7 @@ static func path_of(slot: String) -> String:
 
 ## Returns {} if the person cannot be built, else {node, skeleton, player}.
 static func create(slot: String) -> Dictionary:
-	if not ResourceLoader.exists(path_of(slot)):
+	if Settings.safe_mode or not ResourceLoader.exists(path_of(slot)):
 		return {}
 	var model = load(path_of(slot)).instantiate()
 	var skeletons = model.find_children("*", "Skeleton3D", true, false)
@@ -29,26 +30,30 @@ static func create(slot: String) -> Dictionary:
 	for old in model.find_children("*", "AnimationPlayer", true, false):
 		old.free()
 	_dress(model, slot)
-	var library = AnimationLibrary.new()
-	var gender = "f" if slot in WOMEN else "m"
-	for clip in CLIPS:
-		var cache_key = "%s/%s" % [slot, clip]
-		var animation: Animation
-		if _animation_cache.has(cache_key):
-			animation = _animation_cache[cache_key]
-		else:
-			animation = _clip("res://assets/people/anims/%s_%s.fbx" % [gender, clip], model, skeleton)
-			if animation:
-				_animation_cache[cache_key] = animation
-		if animation:
-			library.add_animation(clip, animation)
-	if not (library.has_animation("idle") and library.has_animation("walk")):
+	var library = _library_for("f" if slot in WOMEN else "m", model, skeleton)
+	if library == null:
 		model.free()
 		return {}
 	var player = AnimationPlayer.new()
 	model.add_child(player)
 	player.add_animation_library("", library)
 	return {"node": model, "skeleton": skeleton, "player": player}
+
+
+static func _library_for(gender: String, model: Node, skeleton: Skeleton3D) -> AnimationLibrary:
+	var hips = model.find_children("Bip01", "Node3D", true, false)
+	var key = "%s|%s|%s" % [gender, model.get_path_to(skeleton), model.get_path_to(hips[0]) if not hips.is_empty() else ""]
+	if _libraries.has(key):
+		return _libraries[key]
+	var library = AnimationLibrary.new()
+	for clip in CLIPS:
+		var animation = _clip("res://assets/people/anims/%s_%s.fbx" % [gender, clip], model, skeleton)
+		if animation:
+			library.add_animation(clip, animation)
+	if not (library.has_animation("idle") and library.has_animation("walk")):
+		return null
+	_libraries[key] = library
+	return library
 
 
 ## Turns the model to face -Z and sizes it from the height of its head bone.
@@ -114,7 +119,7 @@ static func _material(slot: String, mat_name: String) -> StandardMaterial3D:
 			m.albedo_texture = load(base + "color.jpg")
 		else:
 			return null
-		if ResourceLoader.exists(base + "normal.jpg"):
+		if not OS.has_feature("mobile") and ResourceLoader.exists(base + "normal.jpg"):
 			m.normal_enabled = true
 			m.normal_texture = load(base + "normal.jpg")
 		_materials[key] = m

@@ -60,28 +60,26 @@ func set_stars(value: int) -> void:
 
 func _clear() -> void:
 	army = false
+	# The next chase starts at once.
+	_spawn = 0.0
 	_siren.stop()
 	_arrest = 0.0
-	for c in cars.duplicate():
-		if is_instance_valid(c):
-			c.queue_free()
+	for c in cars:
+		c.queue_free()
 	cars.clear()
 	for o in officers:
-		if o is Dictionary and is_instance_valid(o.get("model")):
-			o["model"].queue_free()
+		o["model"].queue_free()
 	officers.clear()
 
 
 ## Police units withdraw and the army arrives in their place.
 func _call_army() -> void:
 	army = true
-	for c in cars.duplicate():
-		if is_instance_valid(c):
-			c.queue_free()
+	for c in cars:
+		c.queue_free()
 	cars.clear()
 	for o in officers:
-		if o is Dictionary and is_instance_valid(o.get("model")):
-			o["model"].queue_free()
+		o["model"].queue_free()
 	officers.clear()
 	_spawn = 1.0
 	GameState.notice.emit("THE ARMY HAS BEEN CALLED IN")
@@ -102,10 +100,7 @@ func tick(delta: float, at: Vector3, moving: float) -> float:
 		_add_car(at)
 	var seen = false
 	var close = false
-	for c in cars.duplicate():
-		if not is_instance_valid(c):
-			cars.erase(c)
-			continue
+	for c in cars:
 		c.quarry = at
 		var d = c.global_position.distance_to(at)
 		if c.health > 0.0 and d < 45.0 and c.sees(at):
@@ -115,10 +110,7 @@ func tick(delta: float, at: Vector3, moving: float) -> float:
 			if absf(c.speed()) < 2.0 and officers.size() < mini(stars, 4):
 				_add_officer(c.global_position + c.global_transform.basis.x * 2.0)
 	var hurt = 0.0
-	for o in officers.duplicate():
-		if not (o is Dictionary) or not is_instance_valid(o.get("model")):
-			officers.erase(o)
-			continue
+	for o in officers:
 		var m = o["model"]
 		if o["health"] <= 0:
 			continue
@@ -143,19 +135,13 @@ func tick(delta: float, at: Vector3, moving: float) -> float:
 	_car_reload -= delta
 	if stars >= 4 and _car_reload <= 0.0 and at.y < 8.0:
 		_car_reload = 0.7
-		for c in cars.duplicate():
-			if not is_instance_valid(c):
-				cars.erase(c)
-				continue
+		for c in cars:
 			if c.health > 0.0 and c.global_position.distance_to(at) < 30.0 and c.sees(at):
 				hurt += _police_shot(c.global_position + Vector3(0, 1.6, 0), at, 0.35, 4.0)
 				break
 	_shell_reload -= delta
 	if stars >= 5 and _shell_reload <= 0.0:
-		for c in cars.duplicate():
-			if not is_instance_valid(c):
-				cars.erase(c)
-				continue
+		for c in cars:
 			if str(c.spec.get("body", "")) == "tank" and c.health > 0.0 and c.global_position.distance_to(at) < 45.0 and c.sees(at):
 				_shell_reload = 4.0
 				var target = at + Vector3(randf_range(-4, 4), 0.5, randf_range(-4, 4))
@@ -190,17 +176,18 @@ func _police_shot(from: Vector3, at: Vector3, odds: float, damage: float) -> flo
 
 func _add_car(at: Vector3) -> void:
 	var spots = [Vector3(-80, 0.1, -80), Vector3(80, 0.1, -80), Vector3(80, 0.1, 80), Vector3(-80, 0.1, 80), Vector3(0, 0.1, -80), Vector3(0, 0.1, 80),
-		Vector3(0, 0.1, -165), Vector3(0, 0.1, 165), Vector3(-165, 0.1, 0), Vector3(165, 0.1, 0)]
+		Vector3(0, 0.1, -165), Vector3(0, 0.1, 165), Vector3(-165, 0.1, 0), Vector3(165, 0.1, 0),
+		Vector3(300, 0.1, 0), Vector3(0, 0.1, 300), Vector3(300, 0.1, 300)]
 	spots.sort_custom(func(a, b): return a.distance_to(at) < b.distance_to(at))
 	for spot in spots:
 		# Arrive from out of sight, never on top of the player or another unit.
-		if spot.distance_to(at) < 35.0 or cars.any(func(c): return is_instance_valid(c) and c.global_position.distance_to(spot) < 8.0):
+		if spot.distance_to(at) < 35.0 or cars.any(func(c): return c.global_position.distance_to(spot) < 8.0):
 			continue
 		var car = PoliceCar.new()
 		add_child(car)
 		var data = vehicle_data
 		if army:
-			var tank = stars >= 5 and not cars.any(func(c): return is_instance_valid(c) and str(c.spec.get("body", "")) == "tank")
+			var tank = stars >= 5 and not cars.any(func(c): return str(c.spec.get("body", "")) == "tank")
 			data = {"name": "Army tank" if tank else "Army truck", "body": "tank" if tank else ("army_truck" if Slot.exists("vehicles", "army_truck") else "pickup"),
 				"color": "4f5a34", "max_speed": 14.0 if tank else 22.0, "accel": 7.0 if tank else 10.0, "turn": 1.6 if tank else 2.1, "health": 600 if tank else 160}
 		car.setup("army" if army else "police", data)

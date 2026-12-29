@@ -1,7 +1,7 @@
 extends "res://scripts/vehicles/vehicle.gd"
 ## A police pickup that drives the road grid towards the player.
 
-const JUNCTIONS = [-165.0, -80.0, 0.0, 80.0, 165.0]
+const JUNCTIONS = [-165.0, -80.0, 0.0, 80.0, 165.0, 300.0]
 
 var quarry = Vector3.ZERO
 var _waypoint = Vector3.ZERO

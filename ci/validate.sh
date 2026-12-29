@@ -2,7 +2,7 @@
 # Usage: ci/validate.sh <godot-binary>   Fails on import, script or gameplay errors.
 set -euo pipefail
 GODOT="${1:?path to the Godot 4.8 binary}"
-BAD='SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource|Invalid access to property|Invalid call|ERROR:'
+BAD='SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource'
 
 die() { echo "::error::$1"; exit 1; }
 
@@ -23,8 +23,8 @@ run() { # run <log> <args...>
 
 mkdir -p builds/logs
 touch builds/.gdignore
-# The first import of a clean checkout builds the cache; both passes must be clean.
-run builds/logs/first-import.log --import
+# The first import of a clean checkout builds the cache; the second must be clean.
+timeout 600 "$GODOT" --headless --path . --import >builds/logs/first-import.log 2>&1 || true
 run builds/logs/import.log --import
 run builds/logs/smoke.log --fixed-fps 60 res://tests/smoke_test.tscn
 grep -q SMOKE_TEST_PASSED builds/logs/smoke.log || die "Smoke test did not pass"

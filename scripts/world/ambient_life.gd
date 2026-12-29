@@ -2,6 +2,7 @@ extends Node3D
 ## Circling birds, the police helicopter and the hum of the city.
 
 const Kit = preload("res://scripts/world/mesh_kit.gd")
+const Effects = preload("res://scripts/combat/effects.gd")
 const CarModel = preload("res://scripts/vehicles/car_model.gd")
 const Slot = preload("res://scripts/world/model_slot.gd")
 
@@ -15,6 +16,8 @@ var _flash: int = -1
 ## Set during a high wanted level so the helicopter hunts the player.
 var chasing: bool = false
 var quarry = Vector3.ZERO
+var heli_health: float = 160.0
+var _down: float = 0.0
 
 
 func _ready() -> void:
@@ -85,6 +88,22 @@ func _process(delta: float) -> void:
 	if chasing:
 		goal = quarry + Vector3(cos(h * 4.0) * 9.0, 24.0, sin(h * 4.0) * 9.0)
 		_heli.visible = true
+	if _down > 0.0:
+		# Shot down: it spins to the ground, burns, then another takes off.
+		_down -= delta
+		_heli.visible = true
+		_beam.visible = false
+		if _heli.position.y > 0.5:
+			_heli.position.y -= delta * 14.0
+			_heli.rotation.y += delta * 6.0
+			if _heli.position.y <= 0.5:
+				Effects.explosion(self, _heli.position + Vector3(0, 1, 0), 7.0)
+				Effects.fire(self, _heli.position, 14.0)
+				Sfx.play("crash")
+		if _down <= 0.0:
+			heli_health = 160.0
+			_heli.position = Vector3(300, 45, 300)
+		return
 	_heli.position = _heli.position.move_toward(goal, delta * 24.0)
 	_heli.rotation.y = -h * (4.0 if chasing else 1.0) + PI
 	_rotor.rotation.y += delta * 22.0
@@ -106,3 +125,18 @@ func _process(delta: float) -> void:
 		var flap = sin(_time * 7.0 + b["offset"] * 3.0) * 0.55
 		b["wings"][0].rotation.z = -flap
 		b["wings"][1].rotation.z = flap
+
+
+## Far away when there is nothing in the sky to hit.
+func heli_position() -> Vector3:
+	return _heli.position if _down <= 0.0 and _heli.visible else Vector3(0, -1000, 0)
+
+
+func shot(amount: float) -> void:
+	if _down > 0.0:
+		return
+	heli_health -= amount
+	if heli_health <= 0.0:
+		_down = 40.0
+		Effects.explosion(self, _heli.position, 6.0)
+		Sfx.play("crash")

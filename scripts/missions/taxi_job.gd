@@ -26,9 +26,9 @@ func start(look: Dictionary, from: Vector3) -> void:
 func stop() -> void:
 	active = false
 	carrying = false
-	if is_instance_valid(_rider):
+	if _rider:
 		_rider.queue_free()
-	_rider = null
+		_rider = null
 
 
 func _next_fare(from: Vector3) -> void:
@@ -44,7 +44,7 @@ func _next_fare(from: Vector3) -> void:
 func tick(delta: float, car) -> String:
 	if not active:
 		return ""
-	if not is_instance_valid(car) or car.id != "job_taxi" or car.health <= 0.0 or not is_instance_valid(_rider):
+	if car == null or car.id != "job_taxi" or car.health <= 0.0:
 		stop()
 		return "Taxi job over."
 	time_left -= delta

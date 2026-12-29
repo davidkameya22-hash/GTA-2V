@@ -18,8 +18,6 @@ var _next: int = 0
 var _scared: float = 0.0
 var _escape = Vector3.ZERO
 var _home = Vector3.ZERO
-var _avoid_wait: float = 0.0
-var _avoidance: Vector3 = Vector3.ZERO
 
 
 func setup(look: Dictionary, outfit: int, waypoints: Array, start: int) -> void:
@@ -31,8 +29,6 @@ func setup(look: Dictionary, outfit: int, waypoints: Array, start: int) -> void:
 	position = path[start % path.size()]
 	_home = position
 	_next = (start + 1) % path.size()
-	# Spread neighbour scans across frames so a large crowd does not spike CPU.
-	_avoid_wait = fposmod(float(get_instance_id()) * 0.037, 0.12)
 
 
 func _process(delta: float) -> void:
@@ -71,11 +67,7 @@ func _process(delta: float) -> void:
 	if to.length() < 0.4:
 		_next = (_next + 1) % path.size()
 		return
-	_avoid_wait -= delta
-	if _avoid_wait <= 0.0:
-		_avoid_wait = 0.12
-		_avoidance = _avoid()
-	var dir = (to.normalized() + _avoidance * 1.6).normalized()
+	var dir = (to.normalized() + _avoid() * 1.6).normalized()
 	position += dir * pace * delta
 	model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * 8.0))
 	model.animate(delta, pace)
@@ -85,10 +77,10 @@ func _process(delta: float) -> void:
 func _avoid() -> Vector3:
 	var push = Vector3.ZERO
 	var others = get_tree().get_nodes_in_group("pedestrian")
-	if is_instance_valid(player) and not player.driving:
+	if player != null and not player.driving:
 		others.append(player)
 	for other in others:
-		if not is_instance_valid(other) or other == self or not other.visible:
+		if other == self or not other.visible:
 			continue
 		var away: Vector3 = global_position - other.global_position
 		away.y = 0
@@ -124,11 +116,9 @@ func scare(from: Vector3) -> void:
 
 
 func _check_danger() -> void:
-	if not is_instance_valid(player) or not player.driving:
+	if player == null or not player.driving or player.get_meta("car", null) == null:
 		return
-	var car = player.get_meta("car", null)
-	if not is_instance_valid(car):
-		return
+	var car = player.get_meta("car")
 	var rel: Vector3 = global_position - car.global_position
 	rel.y = 0
 	if rel.length() < 5.0 and absf(car.speed()) > 4.0:

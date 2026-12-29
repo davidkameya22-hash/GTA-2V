@@ -20,11 +20,11 @@ var _preview_model
 
 func _ready() -> void:
 	get_tree().paused = false
+	Settings.boot_done()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Settings.apply_video(get_viewport())
 	characters = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters/characters.json"))
 	var district = District.new()
-	district.preview_mode = true
 	add_child(district)
 	var cycle = SkyCycle.new()
 	cycle.district = district
@@ -63,6 +63,14 @@ func _show_main() -> void:
 	var list = UI.dialog(_ui, "GRAND THEFT LUSAKA")
 	var cont = UI.button(list, "Continue", _continue)
 	cont.disabled = not SaveManager.has_save()
+	if Settings.safe_mode:
+		if Settings.last_stop != "":
+			UI.label(list, "Last time the game stopped at: %s" % Settings.last_stop, 16, Color("ff8a6a"))
+		UI.button(list, "Safe mode is on. Turn it off", func():
+			Settings.safe_mode = false
+			Settings.last_stop = ""
+			Settings.save_settings()
+			_show_main())
 	UI.button(list, "New game", _show_characters)
 	UI.button(list, "Settings", _show_settings)
 	UI.button(list, "Quit", func(): get_tree().quit())

@@ -1,0 +1,63 @@
+{
+  "id": "burn_the_fleet",
+  "title": "No More Trucks",
+  "arc": "Act VI: What Is Left",
+  "kind": "main",
+  "armed_only": true,
+  "requires": [
+    "matero_rising"
+  ],
+  "briefing": "The Chairman moves what he takes in three black trucks parked out past Chawama. No trucks, no collections.",
+  "reward": {
+    "money": 12000,
+    "reputation": 300
+  },
+  "next": "the_chairman",
+  "steps": [
+    {
+      "type": "talk",
+      "objective": "Temba has found where the trucks sleep",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "lines": [
+        "Temba says three black trucks, south-east, by the Chawama road.",
+        "Burn the trucks. Leave the people."
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "wreck",
+      "objective": "Destroy the three Crownline trucks",
+      "target": [
+        230,
+        165
+      ],
+      "checkpoint": true
+    },
+    {
+      "type": "escape",
+      "objective": "Lose the police",
+      "target": [
+        0,
+        0
+      ],
+      "stars": 3
+    },
+    {
+      "type": "talk",
+      "objective": "Report to Ma M",
+      "target": [
+        36,
+        28
+      ],
+      "speaker": "Ma M",
+      "lines": [
+        "I heard it from here. Three bangs.",
+        "Now he has to come out himself."
+      ]
+    }
+  ]
+}

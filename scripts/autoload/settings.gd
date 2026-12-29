@@ -6,9 +6,9 @@ signal changed
 const PATH = "user://settings.cfg"
 
 const PRESETS = [
-	{"name": "Low", "shadows": false, "scale": 0.75, "msaa": Viewport.MSAA_DISABLED, "peds": 8, "traffic": 5, "trees": 140, "far": 420.0},
-	{"name": "Medium", "shadows": true, "scale": 1.0, "msaa": Viewport.MSAA_DISABLED, "peds": 16, "traffic": 9, "trees": 280, "far": 600.0},
-	{"name": "High", "shadows": true, "scale": 1.0, "msaa": Viewport.MSAA_4X, "peds": 26, "traffic": 15, "trees": 420, "far": 800.0},
+	{"name": "Low", "shadows": false, "scale": 0.75, "msaa": Viewport.MSAA_DISABLED, "peds": 8, "traffic": 5, "far": 560.0},
+	{"name": "Medium", "shadows": true, "scale": 1.0, "msaa": Viewport.MSAA_DISABLED, "peds": 16, "traffic": 9, "far": 720.0},
+	{"name": "High", "shadows": true, "scale": 1.0, "msaa": Viewport.MSAA_4X, "peds": 26, "traffic": 15, "far": 950.0},
 ]
 
 ## action: [label, keyboard keys, gamepad button or -1, gamepad axis or -1, axis direction]
@@ -33,6 +33,11 @@ const ACTIONS = {
 }
 
 var quality: int = 1
+## Set when the last start-up never finished: plain people and models.
+var safe_mode: bool = false
+## Where the last start-up stopped, or "".
+var last_stop: String = ""
+const BOOT_LOG = "user://boot_stage.txt"
 var master_volume: float = 0.8
 var sfx_volume: float = 0.8
 var mouse_sensitivity: float = 1.0
@@ -46,11 +51,29 @@ func _ready() -> void:
 	if OS.has_feature("mobile"):
 		quality = 0
 	load_settings()
-	# A previously saved desktop High preset can overwhelm mobile GPUs/RAM.
-	# Start phones on Low; players can still raise it manually for this session.
-	if OS.has_feature("mobile"):
-		quality = 0
 	apply_bindings()
+	if DisplayServer.get_name() != "headless" and FileAccess.file_exists(BOOT_LOG):
+		last_stop = FileAccess.get_file_as_string(BOOT_LOG)
+		boot_done()
+		if last_stop != "":
+			safe_mode = true
+			quality = 0
+			save_settings()
+
+
+## Notes the step about to run, so a crash can be traced on the next start.
+func boot_mark(stage: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var file = FileAccess.open(BOOT_LOG, FileAccess.WRITE)
+	if file:
+		file.store_string(stage)
+		file.close()
+
+
+func boot_done() -> void:
+	if FileAccess.file_exists(BOOT_LOG):
+		DirAccess.remove_absolute(BOOT_LOG)
 
 
 func preset() -> Dictionary:
@@ -67,6 +90,7 @@ func load_settings() -> void:
 	mouse_sensitivity = clampf(float(cfg.get_value("input", "sensitivity", mouse_sensitivity)), 0.2, 3.0)
 	for key in layers:
 		layers[key] = bool(cfg.get_value("layers", key, true))
+	safe_mode = bool(cfg.get_value("video", "safe_mode", false))
 	var saved = cfg.get_value("input", "bindings", {})
 	if saved is Dictionary:
 		bindings = saved
@@ -75,6 +99,7 @@ func load_settings() -> void:
 func save_settings() -> void:
 	var cfg = ConfigFile.new()
 	cfg.set_value("video", "quality", quality)
+	cfg.set_value("video", "safe_mode", safe_mode)
 	cfg.set_value("audio", "master", master_volume)
 	cfg.set_value("audio", "sfx", sfx_volume)
 	cfg.set_value("input", "sensitivity", mouse_sensitivity)

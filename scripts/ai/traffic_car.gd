@@ -2,6 +2,8 @@ extends AnimatableBody3D
 ## Follows a lane loop and brakes for anything in front.
 
 const CarModel = preload("res://scripts/vehicles/car_model.gd")
+const Kit = preload("res://scripts/world/mesh_kit.gd")
+const Model = preload("res://scripts/player/character_model.gd")
 
 var path: Array = []
 var cruise: float = 9.0
@@ -14,7 +16,7 @@ var stalled: float = 0.0
 var body: String = "sedan"
 var tint: String = "ffffff"
 var health: float = 100.0
-var destroyed: bool = false
+var rider = null
 
 
 func setup(waypoints: Array, start_fraction: float, model_name: String, color: Color) -> void:
@@ -30,9 +32,18 @@ func setup(waypoints: Array, start_fraction: float, model_name: String, color: C
 	add_child(holder)
 	var parts = CarModel.build(holder, model_name, color)
 	_parts = parts
+	var two_wheels = model_name in ["motorbike", "bicycle"]
+	if two_wheels:
+		rider = Model.new()
+		holder.add_child(rider)
+		rider.build({"skin": "6b4029", "hair_color": "15100c", "hair": "cap", "glasses": "", "beard": false, "chain": false,
+			"outfits": [{"name": "rider", "top": "2366c9", "legs": "26303f", "shoes": "111111", "stripe": ""}]})
+		rider.set_riding(true)
+	elif model_name == "minibus":
+		for side in [-1.0, 1.0]:
+			Kit.label(holder, ["TOWN - MATERO", "TOWN - CHILENJE", "TOWN - CHELSTON"][randi() % 3], Vector3(side * 1.09, 1.0, 0), side * PI / 2, 0.22, Color("10315c"))
 	var shape = BoxShape3D.new()
-	var width = 0.92 if model_name == "motorbike" else (2.55 if model_name in ["bus", "truck", "army_truck"] else 2.0)
-	shape.size = Vector3(width, 1.3, float(parts["length"]))
+	shape.size = Vector3(0.8 if two_wheels else 2.0, 1.3, float(parts["length"]))
 	var col = CollisionShape3D.new()
 	col.shape = shape
 	col.position.y = 0.75
@@ -53,36 +64,8 @@ func setup(waypoints: Array, start_fraction: float, model_name: String, color: C
 		walk -= seg
 
 
-func apply_damage(amount: float) -> void:
-	if destroyed:
-		return
-	health = maxf(0.0, health - maxf(0.0, amount))
-	if health <= 0.0:
-		destroy()
-
-
-func destroy() -> void:
-	if destroyed:
-		return
-	destroyed = true
-	current = 0.0
-	stalled = 99999.0
-	remove_from_group("traffic")
-	remove_from_group("road_obstacle")
-	collision_layer = 0
-	collision_mask = 0
-	# Darken the remaining body into a readable roadside wreck.
-	for mesh in _parts["shell"].find_children("*", "MeshInstance3D", true, false):
-		var material = mesh.material_override
-		if material is StandardMaterial3D:
-			var charred = material.duplicate()
-			charred.albedo_color = charred.albedo_color.darkened(0.72)
-			charred.emission_enabled = false
-			mesh.material_override = charred
-
-
 func _physics_process(delta: float) -> void:
-	if destroyed or path.is_empty():
+	if path.is_empty():
 		return
 	var goal: Vector3 = path[_next]
 	var to = goal - position
@@ -109,10 +92,15 @@ func _physics_process(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * 8.0))
 
 
+func shot(amount: float, _point: Vector3) -> void:
+	health = maxf(0.0, health - amount)
+	stalled = 6.0
+
+
 func _is_blocked(dir: Vector3) -> bool:
 	var right = dir.cross(Vector3.UP)
 	for other in get_tree().get_nodes_in_group("road_obstacle"):
-		if not is_instance_valid(other) or other == self or not other.visible:
+		if other == self or not other.visible:
 			continue
 		# Break junction gridlock between AI cars only.
 		if _blocked_time > 5.0 and other.is_in_group("traffic"):

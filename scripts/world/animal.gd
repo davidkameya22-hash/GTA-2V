@@ -10,22 +10,18 @@ var _home = Vector3.ZERO
 var _goal = Vector3.ZERO
 var _rest: float = 2.0
 var _speed: float = 0.0
-var health: float = 30.0
-var _down_time: float = 0.0
-var _turn: Node3D
-var _kind: String = ""
+var dead: bool = false
 
 
 func setup(kind: String) -> bool:
-	_kind = kind
 	var path = "res://assets/animals/%s/%s.fbx" % [kind, kind]
 	if not ResourceLoader.exists(path):
 		return false
 	var model = load(path).instantiate()
-	_turn = Node3D.new()
-	_turn.rotation.y = PI
-	_turn.add_child(model)
-	add_child(_turn)
+	var turn = Node3D.new()
+	turn.rotation.y = PI
+	turn.add_child(model)
+	add_child(turn)
 	var coat = "res://assets/animals/%s/color.jpg" % kind
 	if ResourceLoader.exists(coat):
 		var material = StandardMaterial3D.new()
@@ -48,18 +44,9 @@ func setup(kind: String) -> bool:
 
 
 func _process(delta: float) -> void:
-	if not is_inside_tree():
+	if dead or not is_inside_tree():
 		return
 	_clock += delta
-	if _down_time > 0.0:
-		_down_time -= delta
-		if _down_time <= 0.0:
-			health = 30.0
-			visible = true
-			position = _home
-		return
-	if health <= 0.0:
-		return
 	_wander(delta)
 	if _skeleton == null:
 		return
@@ -103,22 +90,25 @@ func _wander(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 5.0))
 
 
-## Weapons can incapacitate an animal; it leaves the scene briefly without graphic effects.
-func hurt(amount: float, from: Vector3 = Vector3.ZERO) -> void:
-	if health <= 0.0:
-		return
-	health = maxf(0.0, health - maxf(0.0, amount))
-	if health <= 0.0:
-		_speed = 0.0
-		_down_time = 24.0
-		visible = false
-	else:
-		startle(from)
-
-
 ## Gunfire and fast cars send it running.
 func startle(from: Vector3) -> void:
 	var away = global_position - from
 	away.y = 0
 	_goal = position + away.normalized() * 8.0
 	_rest = 0.0
+
+
+## Rolls onto its side and stays there for a while.
+func kill() -> void:
+	if dead:
+		return
+	dead = true
+	var tween = create_tween()
+	tween.tween_property(self, "rotation:z", PI / 2, 0.4)
+	tween.parallel().tween_property(self, "position:y", 0.2, 0.4)
+	tween.tween_interval(30.0)
+	tween.tween_callback(func():
+		dead = false
+		rotation.z = 0.0
+		position = _home
+		_goal = _home)

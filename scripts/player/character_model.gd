@@ -32,6 +32,7 @@ var _stride: float = 0.0
 var _skeleton: Skeleton3D
 var _aim
 var dead: bool = false
+var riding: bool = false
 ## "punch", "eat", "draw" or "".
 var gesture_name: String = ""
 var _gesture_time: float = 0.0
@@ -222,6 +223,22 @@ func show_gun(value: bool, id: String = "pistol") -> void:
 		gesture("draw", 0.3)
 
 
+## Sits astride a bike with hands out to the bars.
+func set_riding(value: bool) -> void:
+	riding = value
+	if _skeleton:
+		if _aim == null:
+			_aim = AimModifier.new()
+			_aim.character = self
+			_skeleton.add_child(_aim)
+	elif _hips:
+		for i in 2:
+			_legs[i].rotation.x = 1.25 if value else 0.0
+			_knees[i].rotation.x = -1.35 if value else 0.0
+			_arms[i].rotation.x = 0.9 if value else 0.0
+			_elbows[i].rotation.x = 0.35 if value else 0.15
+
+
 func gesture(kind: String, seconds: float) -> void:
 	gesture_name = kind
 	_gesture_length = seconds
@@ -235,15 +252,12 @@ func gesture_progress() -> float:
 
 
 func _ensure_modifier() -> void:
-	if not is_instance_valid(_skeleton):
-		return
-	if not is_instance_valid(_aim):
+	if _aim == null:
 		_aim = AimModifier.new()
 		_aim.character = self
-		_aim.gun = _gun if is_instance_valid(_gun) else null
+		_aim.gun = _gun
 		_skeleton.add_child(_aim)
-	_aim.character = self
-	_aim.gun = _gun if is_instance_valid(_gun) else null
+	_aim.gun = _gun
 
 
 ## Knees go, then the body topples and lies still.
@@ -252,9 +266,9 @@ func die(backwards: bool = true) -> void:
 		return
 	dead = true
 	gesture_name = ""
-	if is_instance_valid(_gun):
+	if _gun:
 		_gun.visible = false
-	if is_instance_valid(_player):
+	if _player:
 		_player.pause()
 	var way = 1.0 if backwards else -1.0
 	if not is_inside_tree():
@@ -273,7 +287,7 @@ func revive() -> void:
 		_fall.kill()
 	rotation = Vector3.ZERO
 	position.y = 0.0
-	if is_instance_valid(_player):
+	if _player:
 		_player.play("idle")
 
 

@@ -25,8 +25,3 @@ The question under the story: does Kondwani get the garage back by becoming what
 
 Endings: **The Empire** (Kondwani takes Kade's book), **The Betrayal** (Lubinda sells the crew),
 **The Last Night** (the recording is played at the festival). Conditions are not designed yet.
-
-
-## Side stories: work, community and the city
-
-The side-hustle thread gives Kondwani reasons to build trust outside Crownline's debt network. At the Kalingalinga market, Auntie Loveness hires him to move heavy stock before the rush. In Kanyama, Coach Bwalya asks him to protect a youth pitch and the vendors around it from an extortion crew. In Northmead, Chola needs sound equipment delivered to a club before a rehearsal. These stories deliberately widen the city's tone beyond crime: paid work, community relationships, music, transport and everyday survival all sit alongside the main conflict.

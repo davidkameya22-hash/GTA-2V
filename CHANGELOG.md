@@ -1,27 +1,36 @@
 # Changelog
 
-## 0.12.0 (Lusaka expansion and stability pass)
+## 0.13.0
 
-- Expanded the fictionalised Lusaka road grid and district dressing to Matero, Northmead, Industrial Area, Kalingalinga, Kanyama, Chilenje and Kamwala Extension.
-- Added three in-world side hustles: market load carrying, protecting a community football pitch from extortionists, and a Northmead sound-equipment delivery.
-- Added locally styled parked saloon, hatchback, utility SUV and passenger bus variants, alongside the commuter motorbike and minibus.
-- Northmead courier job now requires the dedicated Blue Line delivery minibus.
-- Made traffic vehicles destructible and improved damage propagation for parked vehicles, police vehicles and aircraft; explosions can damage nearby vehicles.
-- Hardened asynchronous startup, camera targets, police/crowd arrays, combat targets and pedestrian avoidance against stale or not-yet-created nodes.
-- Smoke tests now wait for asynchronous scene readiness, assert the startup gate, validate the Kalingalinga job placement, expanded road count, motorbike access, parked-vehicle destruction and reduced forest collider budget.
-- Added a Windows-specific Godot validation script and hardened the Windows EXE build workflow; it runs import, smoke and launch checks before export, then checks the exported EXE/PCK.
-- **Not yet engine-verified in this environment:** Godot 4.8 is not installed here, so Android and Windows Actions must still be run to confirm parser/runtime behaviour and export templates.
+Runs in Godot 4.8: gameplay test passes (162 checks). Not tested on a phone or Windows PC.
+
+- Gang territory wars in five neighbourhoods; owned turf pays money.
+- Pay N Spray: drive in to repair, repaint and lose the police.
+- Gun shop selling weapons, armour and ammunition.
+- Rainy-season showers, lit windows at night, lower and greener hills.
+
+## 0.12.0
+
+Runs in Godot 4.8: the gameplay test passes (157 checks). Not tested on a phone or on Windows.
+
+- Fix: police now return at once after a wanted level clears.
+
+- Cars, traffic, police vehicles, aircraft and the police helicopter explode when
+  their health runs out. Burnt shells stay for a while.
+- Animals and club dancers can be killed; story characters and job givers cannot.
+- Motorbikes and bicycles with a visible rider; parked vehicles around town to take.
+- Matero, Kalingalinga, Chawama, Kabulonga and Chelston; outer roads.
+- Jobs: porter, troublemakers, bicycle deliveries.
+- Three new missions: Matero Rising, No More Trucks, The Last Receipt.
+- Textured road, paving, soil and iron roofing, pitched roofs, kerbs, power lines,
+  grass, stronger colour.
 
 ## 0.11.1
 
-- Cache retargeted Rocketbox animation clips per character model instead of rebuilding the same FBX clips for every pedestrian.
-- Scale pedestrians, plaza dancers, club dancers and forest trees with the Low / Medium / High graphics preset.
-- Start mobile devices on the Low preset even when an older settings file saved a desktop High preset.
-- Throttle pedestrian neighbour-avoidance scans to reduce per-frame CPU work.
-- Add a lightweight title-screen district preview; the full countryside and street-prop set is reserved for gameplay.
-- Stage world, character and traffic construction across frames and show a gameplay loading screen.
-- Added smoke-test checks for animation reuse and quality-scaled crowds.
-- Runtime validation is still required in Godot 4.8; this update has not been executed in the engine in this environment.
+- Fix for the game closing while loading on phones (not yet confirmed on a device):
+  one shared animation set instead of a copy per person, fewer people and cars on
+  phones, and loading in steps with a progress screen.
+- If a start-up fails, the next one turns on safe mode and shows where it stopped.
 
 ## 0.11.0
 

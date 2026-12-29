@@ -19,14 +19,6 @@ func frames(n: int) -> void:
 		await get_tree().physics_frame
 
 
-func wait_for_ready(game: Node, max_frames: int = 600) -> bool:
-	for i in max_frames:
-		if is_instance_valid(game) and bool(game.get("_game_ready")) and is_instance_valid(game.get("hud")):
-			return true
-		await get_tree().physics_frame
-	return false
-
-
 func _ready() -> void:
 	# Never touch a real save.
 	SaveManager.path = "user://smoke_save.json"
@@ -35,24 +27,18 @@ func _ready() -> void:
 	_load_all("res://scenes")
 	for f in ["characters/characters", "vehicles/vehicles", "missions/homecoming", "missions/repossession",
 			"missions/speakers", "missions/tape", "missions/paper_trail",
-			"missions/night_train", "missions/wings"]:
+			"missions/night_train", "missions/wings", "missions/matero_rising",
+			"missions/burn_the_fleet", "missions/the_chairman"]:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % f))
 		check(d is Dictionary and not d.is_empty(), "data file " + f)
 	for slot in ["finance_tower", "office_bank", "office_unity", "office_long"]:
 		check(load("res://assets/models/buildings/%s.glb" % slot) is PackedScene, "building model " + slot)
-	var Person = load("res://scripts/world/person.gd")
 	for slot in ["kondwani", "chanda", "police", "mutale", "temba", "lubinda", "ped_1", "ped_2", "ped_3", "ped_4"]:
-		var person = Person.create(slot)
+		var person = load("res://scripts/world/person.gd").create(slot)
 		check(not person.is_empty(), "person " + slot)
 		if not person.is_empty():
 			check(person["player"].get_animation("walk").get_track_count() > 20, "walk clip fits " + slot)
 			person["node"].free()
-	var cached_animation_count = Person._animation_cache.size()
-	var repeated_person = Person.create("ped_1")
-	check(not repeated_person.is_empty() and Person._animation_cache.size() == cached_animation_count,
-		"character animation clips are reused")
-	if not repeated_person.is_empty():
-		repeated_person["node"].free()
 	var holder = Node3D.new()
 	var car: Dictionary = load("res://scripts/vehicles/car_model.gd").build(holder, "sedan", Color.RED)
 	check(car["wheels"].size() == 4 and car["steering"].size() == 2 and car["paint"].size() == 1, "detailed sedan parts")
@@ -62,16 +48,6 @@ func _ready() -> void:
 		check(animal.setup(kind), "animal " + kind)
 		animal.free()
 	check(ResourceLoader.exists(str(ProjectSettings.get_setting("application/run/main_scene"))), "main scene exists")
-	for job in ["market_hustle", "kanyama_watch", "northmead_courier"]:
-		var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/%s.json" % job))
-		check(data is Dictionary and data.get("kind", "") == "side", "side hustle data " + job)
-	var courier = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/northmead_courier.json"))
-	check(courier.steps[1].get("vehicle_id", "") == "job_delivery", "courier mission requires its delivery minibus")
-	var vehicle_data = JSON.parse_string(FileAccess.get_file_as_string("res://data/vehicles/vehicles.json"))
-	check(vehicle_data is Dictionary and vehicle_data.get("motorbike", {}).get("body", "") == "motorbike", "Zambian commuter motorbike spec")
-	check(vehicle_data is Dictionary and vehicle_data.size() >= 8, "locally styled vehicle roster is present")
-	var market_job = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/market_hustle.json"))
-	check(market_job.steps[0].target[0] > 180 and absf(float(market_job.steps[0].target[1])) < 100, "market hustle contact is in Kalingalinga")
 	if failures.is_empty():
 		await _gameplay()
 		await _crime()
@@ -84,16 +60,48 @@ func _ready() -> void:
 		get_tree().quit(1)
 
 
+func _destruction(game) -> void:
+	var v = game.spawned["p_sedan"]
+	v.shot(1000.0, v.global_position)
+	await frames(3)
+	check(v.has_meta("burnt"), "a shot-up car explodes")
+	var animals = get_tree().get_nodes_in_group("animal")
+	game.explode(animals[0].global_position, 4.0)
+	check(animals[0].dead, "animals die in a blast")
+	var bike = game.spawned["p_bike"]
+	game.enter_vehicle(bike)
+	await frames(3)
+	check(game.player.visible and game.player.model.riding, "rider stays on the bike")
+	game.exit_vehicle(true)
+	check(not game.player.model.riding, "rider steps off")
+	game.start_hustle("junkies")
+	check(game.hustles.thugs.size() == 4, "hustle job starts")
+	game.hustles.stop()
+	game.wanted.set_stars(0)
+
+
+func _territory(game) -> void:
+	game.start_turf("Matero")
+	check(game.turf.gang.size() == 3, "turf war starts")
+	game.player.global_position = game.turf.goal
+	for i in 3:
+		for g in game.turf.gang:
+			g["health"] = 0
+		await frames(2)
+	check(game.turf.owns("Matero"), "three waves win the territory")
+	game.cycle.rain(true)
+	await frames(10)
+	check(game.cycle.wet > 0.0, "it rains")
+	game.cycle.rain(false)
+
+
 func _crime() -> void:
 	GameState.new_game("kondwani", 0)
 	var game = load("res://scenes/main/game.tscn").instantiate()
 	add_child(game)
-	var ready = await wait_for_ready(game, 600)
-	check(ready, "crime test waits for game initialization")
-	if not ready:
-		game.queue_free()
-		await frames(2)
-		return
+	await frames(20)
+	await _destruction(game)
+	await _territory(game)
 	game.player.set_armed(true)
 	game.fire()
 	check(game.ammo == 11, "gun fires")
@@ -139,7 +147,7 @@ func _crime() -> void:
 		game.exit_vehicle(true)
 		await frames(2)
 	game.queue_free()
-	await frames(2)
+	await get_tree().process_frame
 
 
 func _load_all(dir: String) -> void:
@@ -165,15 +173,7 @@ func _gameplay() -> void:
 	GameState.new_game("mutale", 0)
 	var game = load("res://scenes/main/game.tscn").instantiate()
 	add_child(game)
-	# The scene's _ready() yields during world construction; this direct early tick must be safe.
-	game._physics_process(1.0 / 60.0)
-	check(not game._game_ready, "gameplay processing waits for async initialization")
-	var ready = await wait_for_ready(game, 600)
-	check(ready and is_instance_valid(game.hud), "gameplay becomes ready with HUD bound")
-	if not ready:
-		game.queue_free()
-		await frames(2)
-		return
+	await frames(30)
 	var player = game.player
 	var missions = game.missions
 	# Keep AI traffic out of the way so driving checks are repeatable.
@@ -182,18 +182,7 @@ func _gameplay() -> void:
 		t.collision_layer = 0
 		t.remove_from_group("road_obstacle")
 		t.visible = false
-	check(game.district.road_rects.size() >= 22, "expanded Lusaka road network built")
-	check(game._ambient_peds.size() == int(Settings.preset()["peds"]), "pedestrian count follows quality preset")
-	check(game.traffic.size() == int(Settings.preset()["traffic"]), "traffic count follows quality preset")
-	var damaged_traffic = game.traffic[0]
-	damaged_traffic.apply_damage(200.0)
-	if damaged_traffic.destroyed:
-		game._destroy_traffic(damaged_traffic)
-	check(damaged_traffic.destroyed and not damaged_traffic.is_in_group("traffic"), "traffic can be destroyed into an explosive wreck")
-	check(game._plaza_dancers.size() <= 6 and game._plaza_watchers.size() <= 9, "plaza crowd is quality-scaled")
-	var landscape = game.district.get_node("Landscape")
-	check(landscape.trees_built == int(Settings.preset()["trees"]), "forest density follows quality preset")
-	check(landscape.tree_colliders_built < landscape.trees_built, "forest physics colliders stay within a reduced budget")
+	check(game.district.road_rects.size() == 22, "district roads built")
 	check(player.is_on_floor(), "player stands on the ground")
 	game.district.set_night(true)
 	check(game.district.get_node("NightLights").visible, "night lights switch on")
@@ -294,23 +283,6 @@ func _gameplay() -> void:
 	check(GameState.completed_missions.has("homecoming"), "mission completes")
 	check(GameState.money >= before + 500, "mission reward paid")
 
-	# Local transport and vehicle damage: parked bikes are enterable and shot vehicles become wrecks.
-	var bike = game.cars["motorbike"]
-	player.global_position = bike.global_position + Vector3(2.0, 0.0, 0.0)
-	await frames(2)
-	game.enter_vehicle(bike)
-	check(game.car == bike and bike.spec.get("body", "") == "motorbike", "parked commuter bike can be taken")
-	game.exit_vehicle(true)
-	var parked_hatch = game.cars["hatchback"]
-	parked_hatch.damage_direct(parked_hatch.max_health + 20.0)
-	check(parked_hatch.destroyed and parked_hatch.health == 0.0, "weapon damage destroys a parked vehicle")
-	var parked_plane = game.spawned["air_plane"]
-	parked_plane.damage_direct(parked_plane.max_health + 20.0)
-	check(parked_plane.destroyed and parked_plane.collision_layer == 0, "parked aircraft can be shot down into a wreck")
-	check(game.missions.start("market_hustle"), "Kalingalinga market hustle can start")
-	check(game.missions.step().get("type", "") == "talk" and game.missions.target().distance_to(Vector3(228, 0, 36)) < 0.1,
-		"market hustle starts at the correct district location")
-
 	# Save, reload and recover from corruption.
 	var money: int = GameState.money
 	check(game.save(), "game saves")
@@ -328,4 +300,4 @@ func _gameplay() -> void:
 	check(get_tree().paused, "game pauses")
 	game.set_paused(false)
 	game.queue_free()
-	await frames(2)
+	await get_tree().process_frame

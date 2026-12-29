@@ -2,7 +2,7 @@ extends "res://scripts/vehicles/vehicle.gd"
 ## Arcade flight. Build up speed, then hold climb. Jump climbs, sprint descends.
 
 const CEILING = 70.0
-const EDGE = 260.0
+const EDGE = 360.0
 
 var airspeed: float = 0.0
 

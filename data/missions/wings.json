@@ -12,7 +12,7 @@
     "money": 20000,
     "reputation": 500
   },
-  "next": "",
+  "next": "matero_rising",
   "steps": [
     {
       "type": "talk",

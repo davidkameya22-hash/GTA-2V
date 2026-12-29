@@ -4,7 +4,7 @@ extends Node3D
 const Kit = preload("res://scripts/world/mesh_kit.gd")
 const StreetProps = preload("res://scripts/world/street_props.gd")
 
-const ROAD_LINES = [-265.0, -200.0, -165.0, -80.0, 0.0, 80.0, 165.0, 200.0, 265.0]
+const ROAD_LINES = [-165.0, -80.0, 0.0, 80.0, 165.0, 300.0]
 const RUNWAY = Rect2(-150, -214, 300, 18)
 const LEAVES = {"green": Color("4f8a34"), "jacaranda": Color("8a62c8"), "acacia": Color("6f8a32")}
 
@@ -14,18 +14,12 @@ static var _leaf_texture: ImageTexture
 ## Rects the district already built on, so no tree grows through a wall.
 var occupied: Array = []
 var body: StaticBody3D
-var trees_built: int = 0
-var tree_colliders_built: int = 0
-
-signal build_completed
 
 
 func _ready() -> void:
 	_mountains()
 	_airstrip()
-	await get_tree().process_frame
-	await _forest()
-	build_completed.emit()
+	_forest()
 
 
 func _mountains() -> void:
@@ -45,12 +39,12 @@ func _mountains() -> void:
 		var k = float(j) / deep
 		for i in around:
 			var a = i * TAU / around
-			var at = Vector3(cos(a), 0, sin(a)) * lerpf(330.0, 620.0, k)
+			var at = Vector3(cos(a), 0, sin(a)) * lerpf(470.0, 780.0, k)
 			var n = noise.get_noise_2d(at.x, at.z)
 			var ridge = 1.0 - absf(noise.get_noise_2d(at.z * 2.0, at.x * 2.0))
-			at.y = sin(k * PI) * maxf(6.0, 34.0 + n * 90.0) * (0.45 + ridge * ridge * 0.75)
+			at.y = sin(k * PI) * maxf(4.0, 16.0 + n * 40.0) * (0.6 + ridge * ridge * 0.4)
 			row.append(at)
-			var rock = clampf((at.y - 26.0) / 30.0 + noise.get_noise_2d(at.x * 6.0, at.z * 6.0), 0.0, 1.0)
+			var rock = clampf((at.y - 30.0) / 30.0 + noise.get_noise_2d(at.x * 6.0, at.z * 6.0), 0.0, 1.0)
 			var shade = 0.85 + noise.get_noise_2d(at.x * 9.0, at.z * 9.0) * 0.4
 			colours.append(Color("46652e").lerp(Color("8a7563"), rock) * shade)
 		rows.append(row)
@@ -91,10 +85,9 @@ func _forest() -> void:
 	var spots: Dictionary = {"green": [], "jacaranda": [], "acacia": []}
 	var placed = 0
 	var tries = 0
-	var target_count = int(Settings.preset()["trees"])
-	while placed < target_count and tries < 6000:
+	while placed < 750 and tries < 12000:
 		tries += 1
-		var p = Vector2(rng.randf_range(-348, 348), rng.randf_range(-348, 348))
+		var p = Vector2(rng.randf_range(-336, 336), rng.randf_range(-336, 336))
 		if absf(p.x) < 115.0 and absf(p.y) < 115.0:
 			continue
 		if ROAD_LINES.any(func(line): return absf(p.x - line) < 13.0 or absf(p.y - line) < 13.0):
@@ -108,13 +101,8 @@ func _forest() -> void:
 		var kind = ["green", "green", "green", "acacia", "acacia", "jacaranda"][rng.randi() % 6]
 		var size = rng.randf_range(0.8, 1.4)
 		spots[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(p.x, 0, p.y)))
+		_solid(Vector3(0.5, 3, 0.5), Vector3(p.x, 1.5, p.y))
 		placed += 1
-		if placed % 5 == 0:
-			_solid(Vector3(0.5, 3, 0.5), Vector3(p.x, 1.5, p.y))
-			tree_colliders_built += 1
-		if placed % 70 == 0:
-			await get_tree().process_frame
-	trees_built = placed
 	for kind in spots:
 		var mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

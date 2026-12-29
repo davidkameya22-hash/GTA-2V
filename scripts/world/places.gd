@@ -15,10 +15,9 @@ const PLACES = {
 }
 
 var counters: Dictionary = {}
+var dancers: Array = []
 var _lamps: Array = []
 var _time: float = 0.0
-var _club_dancers: Array = []
-var _club_middle: Vector3 = Vector3.ZERO
 
 
 ## Footprints, so that the forest keeps clear.
@@ -33,7 +32,6 @@ static func rects() -> Array:
 func _ready() -> void:
 	for id in PLACES:
 		_build(id)
-	Settings.changed.connect(_sync_club_dancers)
 
 
 func _build(id: String) -> void:
@@ -86,33 +84,22 @@ func _build(id: String) -> void:
 				spot.light_energy = 2.0
 				root.add_child(spot)
 				_lamps.append(spot)
-			_club_middle = root.transform * Vector3(0, 0, -1.5)
-			_sync_club_dancers()
+			var middle: Vector3 = root.transform * Vector3(0, 0, -1.5)
+			for i in 6:
+				var dancer = Pedestrian.new()
+				add_child(dancer)
+				var a = i * TAU / 6.0
+				var here = middle + Vector3(cos(a), 0, sin(a)) * 2.6
+				dancer.setup({"skin": "7a4a30", "hair_color": "15100c", "hair": "short", "glasses": "", "beard": false, "chain": false,
+					"outfits": [{"name": "night", "top": "d46a9f", "legs": "17171a", "shoes": "111111", "stripe": ""}]}, 0, [here, middle], 0)
+				dancer.dancer = true
+				dancers.append(dancer)
 		"store":
 			for x in [-5.5, 5.5]:
 				for z in [-2.5, 1.0]:
 					_wall(root, Vector3(1.0, 1.8, 2.6), Vector3(x, 0.9, z), Color("8a6a45"))
 					for i in 8:
 						Kit.box(root, Vector3(0.6, 0.3, 0.25), Vector3(x, 1.95, z - 1.0 + i * 0.29), Color.from_hsv(i / 8.0, 0.6, 0.85))
-
-
-func _sync_club_dancers() -> void:
-	if _club_middle == Vector3.ZERO:
-		return
-	var ratio = clampf(float(Settings.preset()["peds"]) / 26.0, 0.0, 1.0)
-	var desired = clampi(roundi(6.0 * ratio), 2, 6)
-	while _club_dancers.size() < desired:
-		var i = _club_dancers.size()
-		var dancer = Pedestrian.new()
-		add_child(dancer)
-		var a = i * TAU / 6.0
-		var here = _club_middle + Vector3(cos(a), 0, sin(a)) * 2.6
-		dancer.setup({"skin": "7a4a30", "hair_color": "15100c", "hair": "short", "glasses": "", "beard": false, "chain": false,
-			"outfits": [{"name": "night", "top": "d46a9f", "legs": "17171a", "shoes": "111111", "stripe": ""}]}, 0, [here, _club_middle], 0)
-		dancer.dancer = true
-		_club_dancers.append(dancer)
-	while _club_dancers.size() > desired:
-		_club_dancers.pop_back().queue_free()
 
 
 func _wall(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> void:
